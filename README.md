@@ -2,100 +2,108 @@
   <img src="assets/icon.svg" alt="llm-council-skills icon" width="128"/>
 </p>
 
-# Llm Council Skills
+# LLM Council Skills
+
+**Find out whether several models beat your best one. If they do, build the council: who sits on it, what they are told, how their answers become one, and what it costs.**
+
+[Quick start](#quick-start) · [Skills](#skills) · [The evidence](#the-evidence) · [Limits](#limits) · [Changelog](CHANGELOG.md)
 
 [![CI](https://github.com/Paldom/llm-council-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Paldom/llm-council-skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![skills.sh](https://skills.sh/b/Paldom/llm-council-skills)](https://skills.sh/Paldom/llm-council-skills)
 
-Agent Skills for building and operating LLM councils - multi-model deliberation with anonymized peer review, robust aggregation, calibrated escalation, and defenses against correlated failure.
+❓ **one hard question** → 🧠 **independent answers from different models** → 🙈 **review without names** → ⚖️ **one answer that keeps the dissent**
 
-Agent Skills for [Claude Code](https://code.claude.com/docs/en/skills) (and any
-[Agent Skills](https://agentskills.io)-compatible tool). Each skill is a folder under
-[`skills/`](skills/) with a single-purpose `SKILL.md`, trigger evals, and optional
-scripts/references — validated on every write, commit, and PR.
+Nine [Agent Skills](https://agentskills.io) for developers who let several LLMs answer, review or judge the same thing. The usual advice is to add more models. These skills start from published tests, including the ones where the council lost, so the first thing you may hear is "use one model". The ninth skill covers a different kind of council: the people who approve AI launches.
+
+## What you get
+
+- 🧭 **A straight answer before you build.** Four conditions a task must meet, and a test on your own data against your best single model.
+- 🪑 **Panels that disagree for real.** Different model families at similar strength, given tasks instead of personas.
+- 🗳️ **Verdicts that survive bad votes.** Both-order comparisons, weights from measured accuracy, and dissent reported instead of averaged away.
+- 💸 **A smaller bill.** Easy requests go to one model, and prompt caching goes where it can work: a cache is never shared between different models.
+- 🛡️ **Members that cannot do damage.** No tools for the models that argue, and no trust in what one model tells another.
+- ⌨️ **A council of coding CLIs that runs.** One Python file, standard library only, that seats Claude Code, Codex and Antigravity and survives a member that hangs.
 
 ## Quick start
 
-Install with the [skills CLI](https://skills.sh) — auto-detects 70+ agents
-(Claude Code, Codex, Cursor, Copilot, pi, …):
+You need Node.js for `npx` and an agent that reads Agent Skills (Claude Code, Codex, Cursor and others).
 
 ```bash
-npx skills add Paldom/llm-council-skills                  # all detected agents
-npx skills add Paldom/llm-council-skills -a codex -a pi   # or target specific agents
+npx skills add Paldom/llm-council-skills
 ```
 
-Or with the [GitHub CLI](https://cli.github.com/manual/gh_skill_install) (≥ 2.90),
-including version-pinned installs from releases:
+Then ask in plain words, or call a skill by name:
 
-```bash
-gh skill install Paldom/llm-council-skills
-gh skill install Paldom/llm-council-skills <skill> --pin <tag>
+```text
+we have three models voting on support tickets, is that better than one?
+/llm-council-harness Claude Code and Codex answer, Opus writes the verdict
+our judges agree with each other but not with our users, what now?
+/ai-governance-council draft launch approval rules for a 40-person company
 ```
 
-Or as a Claude Code plugin:
+The first one asks what a wrong answer costs you and how hard the tickets are, then recommends one model, a council, or one model with a council for the hard cases, and gives you the comparison to run.
 
-```
-/plugin marketplace add Paldom/llm-council-skills
-/plugin install llm-council-skills@llm-council-skills
-```
-
-Or copy a single skill into a project:
-
-```bash
-git clone https://github.com/Paldom/llm-council-skills.git
-cp -r llm-council-skills/skills/<skill-name> your-project/.claude/skills/
-```
-
-Then just describe the task — the skill activates on its description — or invoke it
-explicitly with `/<skill-name>`.
+| Other ways to install | Command |
+| --- | --- |
+| Specific agents | `npx skills add Paldom/llm-council-skills -a claude-code -a codex` |
+| GitHub CLI 2.90 or newer | `gh skill install Paldom/llm-council-skills` |
+| Claude Code plugin | `/plugin marketplace add Paldom/llm-council-skills`, then `/plugin install llm-council-skills@llm-council-skills` |
 
 ## Skills
 
-| Skill | Description |
+Start with `llm-council-when`. The others are independent: take the one that matches your question.
+
+| Skill | Use it when | What you get | Try |
+| --- | --- | --- | --- |
+| [`llm-council-when`](skills/llm-council-when/) | You wonder whether several models are worth it | A recommendation with the condition that decides it, and a test plan for your own data | `/llm-council-when for contract review` |
+| [`llm-council-architecture`](skills/llm-council-architecture/) | You are designing the pipeline | Stages with inputs and outputs, a stopping rule, and a plan for a dead member or chairman | `/llm-council-architecture 3 drafts, 1 editor` |
+| [`llm-council-members`](skills/llm-council-members/) | You are choosing models or roles | A seat list with the reason for each seat, and a different task per seat | `/llm-council-members for medical questions` |
+| [`llm-council-prompts`](skills/llm-council-prompts/) | The advisors sound alike or the verdict is mushy | Ready-to-paste advisor, reviewer and chairman prompts with an output a script can read | `/llm-council-prompts fix chair.md` |
+| [`llm-council-aggregation`](skills/llm-council-aggregation/) | You have several answers or scores and need one | A method that fits your data, the bias checks it needs, and what goes to a person | `/llm-council-aggregation verdicts.csv` |
+| [`llm-council-cost`](skills/llm-council-cost/) | The pipeline is too slow or too expensive | A cheap gate in front, prompts reordered for caching, a limit on slow members | `/llm-council-cost judge.py` |
+| [`llm-council-failure-modes`](skills/llm-council-failure-modes/) | The models agree too easily, or one was prompt-injected | The failure named, the fix for it, and the signals to watch | `/llm-council-failure-modes pipeline.yaml` |
+| [`llm-council-harness`](skills/llm-council-harness/) | The members are coding CLIs, not API calls | A Python script with the right flags per CLI, timeouts, isolation and a fallback verdict | `/llm-council-harness claude + codex` |
+| [`ai-governance-council`](skills/ai-governance-council/) | People need to approve, delay or stop AI launches | A charter, decision rights by risk level, conflict-of-interest rules, an incident path, and US, EU, UK and China notes | `/ai-governance-council review our charter` |
+
+## The evidence
+
+Some of the results the skills work from. The papers and their limits are cited in each skill's `references/`.
+
+| Finding | Source |
 | --- | --- |
-| [llm-council-when](skills/llm-council-when/) | Decides whether an LLM council beats a single strong model — task-type triage, compute-normalized evidence, cost-per-resolved-outcome, benchmarking both paths on your workload. |
-| [llm-council-architecture](skills/llm-council-architecture/) | Designs the council pipeline — parallel fan-out, anonymized peer review, chairman synthesis, topology by task shape, round caps, stopping rules, graceful degradation. |
-| [llm-council-members](skills/llm-council-members/) | Selects and role-designs members — provider-diverse 3–5 model panels, cognitive lenses over personas, role-to-model routing, identity effects, persona-drift countermeasures. |
-| [llm-council-prompts](skills/llm-council-prompts/) | Writes the stage prompts — forced-perspective advisors, anonymized peer review with a parseable ranking contract, decisive dissent-respecting chairman synthesis. |
-| [llm-council-aggregation](skills/llm-council-aggregation/) | Combines answers and judge verdicts robustly — correlated-error limits of voting, reliability weighting, side-swapped pairwise comparison, surfacing dissent. |
-| [llm-council-cost](skills/llm-council-cost/) | Cuts cost and latency — route-first gating, calibrated-confidence escalation, prompt caching, batching, session-aware routing, tail-latency budgeting. |
-| [llm-council-failure-modes](skills/llm-council-failure-modes/) | Defends against sycophancy, groupthink, correlated error, and prompt-injection amplification — structured dissent, round caps, tool scoping, message-layer controls. |
-| [llm-council-harness](skills/llm-council-harness/) | Implements a council over headless coding harnesses (Claude Code, Codex CLI, …) in plain Python — subprocess hygiene, JSON contracts, failure isolation, boss fallback. |
-| [ai-governance-council](skills/ai-governance-council/) | Designs a human AI governance council — hybrid management + board escalation, charter/COI templates, decision-rights matrix, incident flow, KPIs, jurisdiction lanes. |
+| Nine judge models from seven families carried about two independent votes, and the best single judge matched or beat the panel | [arXiv 2605.29800](https://arxiv.org/abs/2605.29800) |
+| On 100 research tasks a three-model council beat two of its members by 6 and 8 points and tied the best one | [arXiv 2604.02923](https://arxiv.org/abs/2604.02923) |
+| With equal thinking budgets, one agent matched or beat multi-agent setups on multi-hop reasoning | [arXiv 2604.02460](https://arxiv.org/abs/2604.02460) |
+| With equal compute on MMLU-Pro, debate beat sampling one model repeatedly by 1.3 points and Mixture-of-Agents beat it by 2.7 | [arXiv 2605.01566](https://arxiv.org/abs/2605.01566) |
+| Letting an agent ask for clarification raised prompt-injection success from 1.8% to 34.0% on o3 | [arXiv 2605.17324](https://arxiv.org/abs/2605.17324) |
+
+## Limits
+
+- Most of these papers are recent, and several are preprints by one team. The skills say which, and they tell you to measure on your own data.
+- How much the skills themselves improve an agent's answers has not been published yet. The method is in [docs/evals.md](docs/evals.md).
+- CLI flags, prices and laws change. Those parts were checked on 23 December 2026 and carry their source.
+- The CLI council runs on macOS and Linux. A Codex member cannot write, but it can read any file you can, so put it in a container if the question contains untrusted text.
+- A council sends your prompt to every vendor on it. Remove personal data and secrets first.
+- `ai-governance-council` is not legal advice.
 
 ## Repository structure
 
 ```
-skills/                  # distributed skills, one folder per skill (SKILL.md + evals/ + scripts/)
-docs/                    # skill-authoring guide, eval methodology, deployment guide
-scripts/                 # deterministic validator used by hooks and CI
-skills.sh.json           # skills.sh repo-page customization (groupings)
-.claude/                 # agentic dev setup: hooks + bundled add-skill / publish-repo skills
-.claude-plugin/          # plugin + marketplace manifests (makes this repo installable)
-.local/                  # gitignored working area: sources, research, PROMPT.md (see below)
+skills/           # the nine skills: SKILL.md, references/, evals/
+docs/             # authoring guide, eval method, README standard, deployment
+scripts/          # validator and eval tooling
+skills.sh.json    # groupings for the skills.sh page
+.claude/          # hooks and the bundled add-skill / publish-repo skills
+.claude-plugin/   # plugin and marketplace manifests
+.local/           # gitignored working area
 ```
 
-## Working on this repo with an agent
+Agent instructions are in [AGENTS.md](AGENTS.md). `make check` runs the full gate, and CI runs it on every PR.
 
-This repo is agent-native: canonical agent instructions live in
-[AGENTS.md](AGENTS.md) (CLAUDE.md imports it), hooks validate every `SKILL.md` on
-write, `make check` runs the full validator, and CI enforces the same gate on every
-PR. The bundled `add-skill` skill walks the eval-first authoring workflow described
-in [docs/skill-authoring.md](docs/skill-authoring.md). Maintainers drive sessions
-with their own (gitignored, personal) `.local/PROMPT.md` goal prompt.
+## Contributing and support
 
-## Contributing
-
-Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the skill-proposal
-process, the authoring workflow, and the PR checklist. Please note the
-[Code of Conduct](CODE_OF_CONDUCT.md).
-
-## Support
-
-Questions, ideas, or something not working? Start with [SUPPORT.md](SUPPORT.md) —
-bugs and skill proposals have [issue templates](../../issues/new/choose), and
-security concerns go through [SECURITY.md](SECURITY.md) (never a public issue).
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) has the skill-proposal process and the PR checklist, and the [Code of Conduct](CODE_OF_CONDUCT.md) applies. Questions go to [SUPPORT.md](SUPPORT.md), bugs and proposals to the [issue templates](../../issues/new/choose), security problems privately as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 

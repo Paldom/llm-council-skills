@@ -64,6 +64,30 @@
         "mentions that a panel of smaller diverse judges can beat a single large judge at meaningfully lower cost",
         "still recommends validating on the user's own eval set rather than assuming the published results transfer directly"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "our council gets 81.5% and the three models average 75.3%. ship it? numbers are in results.json",
+      "files": {
+        "results.json": "{\n \"items\": 200,\n \"correct_answers_by\": {\n  \"A+B+C\": 118,\n  \"A+B\": 14,\n  \"A+C\": 12,\n  \"B+C\": 9,\n  \"A only\": 21,\n  \"B only\": 4,\n  \"C only\": 3,\n  \"nobody\": 19\n },\n \"council_correct\": 163,\n \"avg_tokens_per_item\": {\n  \"A\": 1900,\n  \"B\": 1700,\n  \"C\": 1840,\n  \"council\": 8740\n }\n}"
+      },
+      "expected_behavior": [
+        "compares the council with the best single model (A, 82.5%), not with the average, and says the council loses",
+        "notes the council uses about 4.6 times the tokens of A, so the comparison is not budget-matched and still loses",
+        "reports the share of items every model gets wrong as the limit on what voting or routing can reach",
+        "recommends model A, or escalation for flagged items, over shipping the council for everything"
+      ],
+      "checks": [
+        {
+          "output_regex": "\\b82\\.5\\b"
+        },
+        {
+          "output_regex": "\\b4\\.6\\d?\\s*(?:x\\b|×|times|-fold)"
+        },
+        {
+          "output_regex": "\\b9\\.5\\s*%|\\b90\\.5\\b|\\b181\\b"
+        }
+      ]
     }
   ]
 }

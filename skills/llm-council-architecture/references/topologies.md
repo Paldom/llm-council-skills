@@ -53,9 +53,10 @@ responses as "Response A/B/C..." before peer review, rather than exposing
 which model produced which answer.
 
 Revealing real model identities during deliberation measurably increased
-behavioral convergence: cosine similarity between member responses rose
-from 0.56 to 0.77 (p = 0.001) once identities were visible
-(arxiv.org/abs/2604.00026). Higher convergence under visible identity is
+behavioral convergence: the cosine similarity between members' behavior
+profiles (each message coded on six behaviors) rose from 0.56 to 0.77
+(p = 0.001) once identities were visible (arxiv.org/abs/2604.00026,
+single-author preprint). Higher convergence under visible identity is
 consistent with brand deference and self-preference bias — models (and,
 plausibly, LLM judges) treat a named flagship model's answer differently
 than the same answer with no name attached.
@@ -86,12 +87,12 @@ single call.
 Two mitigations, not mutually exclusive:
 
 1. **Chairman as council member.** Reuses one of the N drafting members as
-   chairman — cheap (no extra model call beyond what fan-out already pays
-   for), but that model is synthesizing an answer it already has a stake
-   in, which is a self-bias risk.
+   chairman. There is no extra vendor to run, but that model is synthesizing
+   an answer it already has a stake in, which is a self-bias risk.
 2. **Chairman as a separate, never-generating model.** A model that only
    ever sees Stage 1/2 outputs and never drafts its own answer avoids the
-   self-bias risk above, at the cost of one more model call.
+   self-bias risk above, at the cost of one more model to run. The number of
+   calls is the same: synthesis is one call in both variants.
 
 A stricter variant on top of either: keep the chairman blind to the raw
 user input, showing it only the structured Stage 1/2 outputs. This forces
@@ -115,8 +116,14 @@ Wald-SPRT (sequential probability ratio test) compute governor is reported
 to converge in an average of 1.01 rounds and 4.06 calls, versus 15 calls for
 a fixed 5-round debate — at 97.0% vs. 99.0% GSM8K accuracy
 (arxiv.org/abs/2605.19193, author-reported). That's roughly a 3.7x reduction
-in calls for a 2-percentage-point accuracy cost, which is a favorable trade
-for most non-adversarial tasks.
+in calls for a 2-percentage-point accuracy cost.
+
+It does not transfer by itself. On MMLU, in the same paper, the judge's
+consensus score carried almost no information about whether agreement was
+useful, so the rule ran to the cap on 99.5% of items and cost 2.1x. The author's
+own conclusion is that it is a compute control and a failure detector, not an
+accuracy gain. Fit it on a labeled sample of your task first; if the score does
+not separate good from bad convergence there, use the fixed cap.
 
 **Nuance to encode honestly, not to smooth over:** early-stop-on-agreement
 saves real money, but consensus itself is a suspect correctness signal.
@@ -132,24 +139,18 @@ answer and mistake that for validation.
 
 ## Vendor guidance
 
-Official vendor guidance as of mid-2026 leans single-agent-first: start
-with one well-scoped agent, and only add multi-agent orchestration once a
-single agent demonstrably cannot cover the task. Azure's architecture
-guidance specifically recommends keeping group-chat-style orchestration
-small — roughly ≤ 3 agents — because larger groups produce unstable
-turn-taking.
-
-**Version-gate this:** verify current guidance at
-learn.microsoft.com (Azure Architecture Center, AI agent orchestration)
-before citing a specific agent-count recommendation — vendor guidance in
-this space has been revised quickly and the ≤3 figure should be confirmed
-against the live page as of whenever this is read.
+Azure's architecture guidance says to use the lowest level of complexity that
+reliably meets the requirement, and to limit group-chat orchestration (its name
+for debate, roundtable and council) to three or fewer agents, because more
+agents are harder to control
+(learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns,
+checked December 2026). The limit is about agents talking in one shared thread. It
+does not apply to a blind parallel fan-out.
 
 ## Framework landscape
 
-As of mid-2026, no major agent framework ships a first-class "council"
-primitive (parallel fan-out + anonymized peer review + chairman synthesis
-as a single reusable construct). Practical options:
+The frameworks below ship parallel fan-out and group chat. Anonymized peer
+review and chairman synthesis are yours to build on top. Practical options:
 
 - **LangGraph** — compose a fan-out/fan-in subgraph (parallel branches
   writing to partitioned state) with a dedicated synthesis node. Best fit
@@ -159,10 +160,10 @@ as a single reusable construct). Practical options:
   the pattern quickly. Good for prototyping, weaker on the fine-grained
   control (per-member timeouts, structured JSON contracts) a production
   council needs.
-- **AutoGen** is in maintenance mode. Microsoft is directing new
-  development to Microsoft Agent Framework (reported 1.0 GA April 3, 2026).
-  Verify current status at devblogs.microsoft.com/agent-framework before
-  depending on AutoGen for new work.
+- **Microsoft Agent Framework** (1.0 since April 2, 2026) — concurrent, handoff,
+  group-chat and magentic orchestrations out of the box.
+- **AutoGen** is archived. Its README points to Microsoft Agent Framework and
+  warns that vulnerabilities will not be fixed.
 - Headless coding-CLI councils (running multiple CLI agent instances as the
   "members" instead of API calls to hosted models) are a distinct pattern —
   see sibling `llm-council-harness`.

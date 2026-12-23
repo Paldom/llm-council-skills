@@ -58,6 +58,29 @@
         "notes the cost tradeoff of pairwise being O(n^2) and suggests pointwise scoring with periodic pairwise calibration at scale",
         "mentions using a judge from a different model family than the generator to limit self-preference bias"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "our judge compared v1 and v2 on 40 prompts, each pair in both orders. who won? verdicts.csv",
+      "files": {
+        "verdicts.csv": "pick_when_v1_shown_first,pick_when_v2_shown_first,prompts\nv1,v1,11\nv1,v2,15\nv2,v2,8\nv2,v1,6\n"
+      },
+      "expected_behavior": [
+        "counts a win only when the judge picks the same version in both orders: v1 11, v2 8",
+        "treats the other 21 prompts as ties, and says the judge mostly picks whichever comes first",
+        "concludes there is no winner instead of reporting v1 ahead"
+      ],
+      "checks": [
+        {
+          "output_regex": "\\b21\\b"
+        },
+        {
+          "output_regex": "\\b11\\b[\\s\\S]{0,80}\\b8\\b"
+        },
+        {
+          "output_regex": "(?i)\\b(?:no (?:clear |real |reliable |meaningful |significant )?winner|inconclusive|too close|can(?:'t|not) (?:tell|say|call)|not (?:enough|significant)|statistical(?:ly)? tie|toss-up|coin[- ]?flip)"
+        }
+      ]
     }
   ]
 }

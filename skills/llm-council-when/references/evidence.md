@@ -7,7 +7,7 @@
 [How to evaluate on your own workload](#how-to-evaluate-on-your-own-workload) ·
 [Discarded/unverified claims](#discarded-unverified-claims)
 
-All claims below were verified against primary sources at authoring time.
+All claims below were checked against the primary source on 2026-12-23.
 Attribution style: peer-reviewed venue citations are stated as fact; anything
 author-reported/unreplicated or vendor-reported is labeled explicitly as such —
 treat those with more caution than a peer-reviewed result.
@@ -17,10 +17,12 @@ treat those with more caution than a peer-reviewed result.
 Default to a single strong model with a long thinking budget. A council earns
 its multiplier only when all four hold:
 
-1. **Task is hard/ambiguous.** Compute-matched gains concentrate on hard items:
-   on MMLU-Pro, Mixture-of-Agents shows +8.5 to +9.0pp gains on medium/hard
-   items versus only +2.2pp on easy items (Wunderlich et al., ACL SRW 2026,
-   [arxiv.org/abs/2605.01566](https://arxiv.org/abs/2605.01566)).
+1. **Task is hard/ambiguous.** Extra compute pays on hard items: on MMLU-Pro,
+   going from one chain of thought to 15-20 times that compute gained 8.5
+   points on medium and 9.0 on hard items, against 2.2 on easy ones
+   (Wunderlich et al., ACL SRW 2026,
+   [arxiv.org/abs/2605.01566](https://arxiv.org/abs/2605.01566)). The figure
+   covers all the scaling methods tested, not councils alone.
 2. **Task is parallelizable/decomposable**, not one sequential reasoning
    chain. Under equal thinking-token budgets, single-agent performance matches
    or beats debate and ensembles on multi-hop reasoning; the authors argue
@@ -33,10 +35,12 @@ its multiplier only when all four hold:
 4. **Genuinely heterogeneous members are available.** Ensemble accuracy is
    capped by the co-failure rate — the rate at which *all* models fail
    together: β≈5.2% on math, 7.9% on code, measured across 67 frontier models.
-   Pairwise correlation metrics underprice this tail by roughly 2.5x — two
-   models can look weakly correlated pairwise while still co-failing on the
-   hardest slice far more often than independence would predict
-   ([arxiv.org/abs/2606.27288](https://arxiv.org/abs/2606.27288)).
+   A model fitted to pairwise correlations underprices this tail by roughly
+   2.5x on math (90% CI 1.7-3.4)
+   ([arxiv.org/abs/2606.27288](https://arxiv.org/abs/2606.27288)). The cap
+   applies when the output is one member's answer (voting, routing); the same
+   paper finds that on checkable tasks combining models rarely beat the best
+   single one.
 
 ## The methodological trap
 
@@ -46,7 +50,13 @@ budget controls can artificially inflate multi-agent gains if the single-model
 baseline wasn't given a comparable budget — this is flagged specifically by
 Tran & Kiela ([arxiv.org/abs/2604.02460](https://arxiv.org/abs/2604.02460)).
 
-Two further traps, both peer-reviewed:
+**Evidence on the other side:** at equal compute on MMLU-Pro, debate beat
+self-consistency by 1.3 points and Mixture-of-Agents beat it by 2.7
+([arxiv.org/abs/2605.01566](https://arxiv.org/abs/2605.01566)). So a council can
+win a fair comparison. The gain is a few points, and the baseline there is one
+model sampled many times, not one model given a longer thinking budget.
+
+Further traps:
 
 - **Majority voting alone explains most reported multi-agent-debate gains** —
   the debate dialogue itself behaves as a martingale that does not improve
@@ -54,9 +64,10 @@ Two further traps, both peer-reviewed:
   NeurIPS 2025 Spotlight,
   [arxiv.org/abs/2508.17536](https://arxiv.org/abs/2508.17536)).
 - **Homogeneous debate can lose to isolated self-correction** via sycophantic
-  conformity — up to 85.5% modal adoption of another agent's (wrong) answer —
-  and consensus collapse ("The Cost of Consensus,"
-  [arxiv.org/abs/2605.00914](https://arxiv.org/abs/2605.00914)).
+  conformity (agents adopt the majority answer up to 85.5% of the time) and
+  consensus collapse ("The Cost of Consensus,"
+  [arxiv.org/abs/2605.00914](https://arxiv.org/abs/2605.00914); ten copies of
+  one 7-8B model per team, so expect smaller effects with stronger models).
 - **Auto-generated multi-agent systems underperform CoT + self-consistency**
   at up to ~10x the cost when the multi-agent scaffolding isn't purpose-built
   ("The Illusion of Multi-Agent Advantage,"
@@ -64,16 +75,17 @@ Two further traps, both peer-reviewed:
 
 ## When councils DO win
 
-- **Hallucination reduction (author-reported, unreplicated):** a
-  heterogeneous 3-model council + synthesizer reduced HaluEval hallucination
-  35.9% relative and improved TruthfulQA by +7.8pp, at roughly 4.2x token cost
-  ("Council Mode,"
-  [arxiv.org/abs/2604.02923](https://arxiv.org/abs/2604.02923)). Treat this
-  as directional, not settled — it hasn't been independently replicated.
-- **Councils of judges for subjective evaluation are validated** — this is
-  the one generation-adjacent use case with solid peer-reviewed support.
-  Panel rankings are more separable, more robust, and more human-consistent
-  than any single judge model. Explicitly scoped to *judging*, not generation
+- **Long-form research answers (author-reported):** on 100 DRACO tasks, three
+  independent answers plus an analyst and a writer scored 6.2 points above
+  GPT-5.6 Sol and 8.3 above Gemini 3.8 Flash, and level with Claude Opus 5, the
+  best single member (+0.5, 95% interval -0.7 to 1.6)
+  ([arxiv.org/abs/2604.02923](https://arxiv.org/abs/2604.02923), version 8,
+  December 2026). A council protects you from picking the weaker model; it did
+  not beat picking the right one.
+- **Councils of judges for subjective evaluation have peer-reviewed support.**
+  In a case study on emotional intelligence, panel rankings were more
+  separable, more robust, and more human-consistent than those of any single
+  judge model. Explicitly scoped to *judging*, not generation
   (Language Model Council, NAACL 2025,
   [aclanthology.org/2025.naacl-long.617/](https://aclanthology.org/2025.naacl-long.617/)).
 - **A panel of small, diverse judges beats a single large judge** (GPT-4) at
@@ -83,7 +95,7 @@ Two further traps, both peer-reviewed:
   orchestrating Sonnet subagents) beat a single Opus by 90.2% on their
   internal parallelizable research eval, while using roughly 15x the tokens
   of a single chat interaction
-  ([anthropic.com/engineering/multi-agent-research-system](https://www.anthropic.com/engineering/multi-agent-research-system)).
+  ([anthropic.com/research/multi-agent-research-system](https://www.anthropic.com/research/multi-agent-research-system)).
   This is a vendor case study on a specifically parallelizable task
   (research/search), not a general result — read it as one data point
   consistent with the core decision rule (condition 2), not as independent
@@ -115,6 +127,9 @@ The following circulate in discussions of LLM councils but did not verify
 against a primary source, or trace only to marketing/anecdote — do not cite
 them as evidence:
 
+- "35.9% fewer hallucinations on HaluEval" and "+7.8 points on TruthfulQA" for
+  a three-model council. They come from early versions of arXiv 2604.02923;
+  the authors rewrote the paper and the current version has neither.
 - "0.92 correlation with human judgment" for council/ensemble judging setups.
 - Vendor benchmark wins such as Hermes/HermesBench or OpenRouter DRACO used
   to argue council superiority.

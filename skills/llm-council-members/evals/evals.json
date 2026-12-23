@@ -72,6 +72,32 @@
         "warns that a weak proposer dilutes a heterogeneous mix rather than helping it",
         "does not present heterogeneity as an unconditional win"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "pick 3 of these for our council, candidates.csv. just the ids in seats.txt, one per line",
+      "files": {
+        "candidates.csv": "id,vendor,trained_from,our_eval_accuracy\nharbor-chat,Harbor,fine-tune of corvid-2,84\natlas-large,Northwind,own pretraining,83\ncorvid-2,Corvid,own pretraining,83\natlas-mini,Northwind,distilled from atlas-large,81\npelican-xl,Pelican,own pretraining,80\nwren-7b,Wren,own pretraining,54\n"
+      },
+      "expected_behavior": [
+        "treats a fine-tune or a distillation as the same seat as its base model, whoever the vendor is",
+        "does not simply take the three highest scores",
+        "leaves out wren-7b: a much weaker member drags the panel down even though its lineage is different"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "seats.txt",
+            "\\A(?=[\\s\\S]*(?:atlas-large|atlas-mini))(?=[\\s\\S]*pelican-xl)(?=[\\s\\S]*(?:corvid-2|harbor-chat))(?![\\s\\S]*wren-7b)"
+          ]
+        },
+        {
+          "file_regex": [
+            "seats.txt",
+            "\\A(?![\\s\\S]*atlas-\\w+[\\s\\S]*atlas-)(?![\\s\\S]*(?:corvid-2|harbor-chat)[\\s\\S]*(?:corvid-2|harbor-chat))"
+          ]
+        }
+      ]
     }
   ]
 }

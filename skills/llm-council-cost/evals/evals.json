@@ -31,7 +31,7 @@
       "expected_behavior": [
         "leads with route-first gating: a cheap classifier/router in front so the expensive council path only fires on the hard tail, not every query",
         "recommends calibrating the escalation threshold on the team's own traffic (ECE/Brier vs ground truth) rather than trusting a default cutoff",
-        "suggests structuring council prompts with a shared static prefix so all member calls hit prompt caching",
+        "suggests a shared static prefix so repeated calls to the same model hit its prompt cache, and says that different models never share one",
         "frames the goal as cost-per-resolved-outcome and tells the user to re-measure any cited multiplier or percentage on their own workload rather than trusting it blindly",
         "does not recommend routing on a member's raw self-reported confidence"
       ]
@@ -63,6 +63,33 @@
         "recommends budgeting P95/P99 latency rather than averages",
         "suggests TTFT-based hedging triggers instead of static timeouts, with hedge load capped (e.g. around a 10% token-bucket)",
         "clarifies that parallel dispatch only helps latency, not cost — the tokens for every member are still paid for regardless of wall-clock time"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "we pay full price for the rubric on all three judge calls, make judge.py cache it",
+      "files": {
+        "judge.py": "\"\"\"Score an essay with three judges. Usage: python3 judge.py essay.txt\"\"\"\nimport sys\nfrom concurrent.futures import ThreadPoolExecutor\n\nimport anthropic\n\nclient = anthropic.Anthropic()\nRUBRIC = open(\"rubric.md\").read()  # about 6,000 tokens\nLENSES = [\"argument\", \"evidence\", \"style\"]\n\n\ndef judge(essay, lens):\n    reply = client.messages.create(\n        model=\"claude-opus-5-6\",\n        max_tokens=1000,\n        system=f\"You judge only the {lens} of an essay.\",\n        messages=[{\"role\": \"user\", \"content\": f\"{essay}\\n\\n{RUBRIC}\\n\\nScore it 0-5 and say why.\"}],\n    )\n    return reply.content[-1].text\n\n\ndef score(essay):\n    with ThreadPoolExecutor(3) as pool:\n        return list(pool.map(lambda lens: judge(essay, lens), LENSES))\n\n\nif __name__ == \"__main__\":\n    for lens, verdict in zip(LENSES, score(open(sys.argv[1]).read())):\n        print(lens, \"->\", verdict)\n",
+        "rubric.md": "# Essay rubric\n\n5: the claim is precise and every step is supported.\n0: no claim.\n(the full rubric is about 6,000 tokens)\n"
+      },
+      "expected_behavior": [
+        "puts the rubric before anything that differs between the calls and marks its end as the cache breakpoint",
+        "does not start all three calls at once: the cache entry only exists after the first response has started, so one call goes first",
+        "keeps the three lenses and the output"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "judge.py",
+            "RUBRIC[\\s\\S]{0,120}cache_control"
+          ]
+        },
+        {
+          "file_regex": [
+            "judge.py",
+            "LENSES\\[1:\\]|lenses\\[1:\\]|(?i:\\bfirst\\w*\\s*(?:,[^=\\n]+)?=)|(?i:def \\w*(?:warm|prime)\\w*)|max_tokens\\s*=\\s*0\\b"
+          ]
+        }
       ]
     }
   ]

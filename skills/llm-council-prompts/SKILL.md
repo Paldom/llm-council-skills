@@ -42,9 +42,9 @@ Not for, use the sibling instead:
 3. **Write advisor prompts as cognitive mandates, not persona labels.** "You
    are a skeptic" is role-play; "scrutinize hard for the fatal flaw and
    report the strongest one you find" is a mandate that forces divergence
-   (paired with the honesty valve below, so nothing gets manufactured). Pick from the standard 5-lens
-   set (Contrarian, First Principles, Expansionist, Outsider, Executor) or a
-   domain extension (Technical Architect, Customer, Systems Thinker, Safety
+   (paired with the honesty valve below, so nothing gets manufactured). Pick
+   from the standard 5-lens set (Contrarian, First Principles, Expansionist,
+   Outsider, Executor) or a domain extension (Technical Architect, Customer, Systems Thinker, Safety
    Guardian) per `references/prompt-templates.md#stage-1--advisor-prompts`.
    Each advisor prompt must state: independence (no visibility into other
    advisors), no hedging, a 150-300 word cap, and an honesty valve — if after
@@ -53,16 +53,17 @@ Not for, use the sibling instead:
 4. **Write the peer review prompt** with anonymization by letter, a
    randomized letter-to-member mapping that is kept out of every
    model-visible transcript but retained in protected audit metadata
-   (auditability needs the mapping; the models must not see it), "critique on its own merit before comparing," and a fixed
-   parseable footer (`FINAL RANKING:` + numbered list). ~200 word cap. See
+   (auditability needs the mapping; the models must not see it), "critique on
+   its own merit before comparing," and a fixed parseable footer
+   (`FINAL RANKING:` + numbered list). ~200 word cap. See
    `references/prompt-templates.md#stage-2--peer-review-prompt`.
 5. **Write the chairman prompt** to require: convergence, steelmanned clash,
    blind spots all members missed, a decisive recommendation (a conditional
    answer names the condition and the action on each side — never an
    unqualified "it depends"; may side with a single dissenter over the
-   majority when their reasoning is strongest), one concrete next step, and a stated confidence
-   with what would change it. ~800 word cap. Add the no-new-facts constraint.
-   See `references/prompt-templates.md#stage-3--chairman-synthesis-prompt`.
+   majority when their reasoning is strongest), one concrete next step, and a
+   stated confidence with what would change it. ~800 word cap. Add the
+   no-new-facts constraint. See `references/prompt-templates.md#stage-3--chairman-synthesis-prompt`.
 6. **Add the rebuttal round only if the user says the decision is high
    stakes.** Default is single-round, no rebuttal — multi-round debate invites
    conformity drift. If added: advisors see the chairman's verdict, not each
@@ -86,40 +87,16 @@ cognitive constraint, not a mood adjective on a persona.
 
 ## Failure modes & gotchas
 
-- **Persona-only prompts** ("you are a skeptic") are the #1 way councils
-  collapse into agreement — always convert to a mandate ("you must find a
-  flaw").
-- **Letting advisors see each other's drafts** before writing their own
-  answer reintroduces anchoring; keep stage 1 blind even if it's technically
-  easy to pass prior answers in.
-- **Persisting the letter→member mapping** in a visible transcript defeats
-  anonymization for any reviewer that later sees the full log.
-- **No parseable footer** on the peer-review prompt means downstream code has
-  to regex-guess a ranking out of free prose — always end with the fixed
-  `FINAL RANKING:` contract.
-- **"It depends" chairman answers** are a symptom of a synthesis prompt that
-  never demanded a decision — the prompt must explicitly forbid it and permit
-  siding with a dissenter.
 - **A synthesis that's just five paragraphs concatenated** means the chairman
   prompt didn't ask for a synthesis-level judgment (convergence read,
   steelmanned clash) that isn't already in any single member response — check
   this before shipping the chairman prompt.
-- **Claiming "the council voted"** when it's one model playing five personas
-  is a specific claim about model diversity that isn't true — call it a
-  structured self-review instead.
+- **Members that name themselves.** "As Claude, I…" in an answer undoes the
+  anonymization. Tell advisors not to mention their model or vendor, and strip
+  it before review.
 
 ## Reference
 
 Full copy-pasteable templates, the standard 5-lens set and domain extensions,
 JSON output contracts, and the rebuttal/fresh-eyes variants:
 `references/prompt-templates.md`.
-
-## Siblings
-
-- `llm-council-when` — whether a council is warranted for this task at all.
-- `llm-council-architecture` — pipeline topology, stages, stopping rules.
-- `llm-council-members` — which models/providers to seat on the council.
-- `llm-council-aggregation` — how to combine rankings/scores into one result.
-- `llm-council-cost` — token/call budget and cost tradeoffs.
-- `llm-council-failure-modes` — dead members, timeouts, correlated errors.
-- `llm-council-harness` — the code that runs the pipeline end-to-end.

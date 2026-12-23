@@ -33,10 +33,8 @@ Use when the user wants to:
   write-up for combining outputs.
 - Set up pairwise LLM comparisons and worry about position bias.
 
-Trigger even when the user never says "council" — e.g. "I have 5 model
-outputs for each item, what's the best way to pick the winner?", "we ran the
-same prompt through 3 models, how do we decide on one final answer?", "can we
-just average the judge scores?".
+The user need not say "council": several outputs or scores for one item and a
+need for one result is enough.
 
 ## When NOT to use
 
@@ -46,8 +44,7 @@ just average the judge scores?".
 - **Whether to use a council at all** ("should we even use multiple models
   for this", "is one model good enough") — sibling `llm-council-when`.
 - **Member selection** ("which models should sit on the panel", "how many
-  judges do we need") — sibling `llm-council-architecture`/member-choice
-  scope, not aggregation.
+  judges do we need") — sibling `llm-council-members`, not aggregation.
 - **Writing the stage prompts** ("write the judge prompt", "draft the
   synthesizer's prompt") — sibling `llm-council-prompts`.
 - **Single-judge model evaluation** ("evaluate my model's accuracy against
@@ -63,13 +60,17 @@ just average the judge scores?".
 1. **Name the failure mode before picking a method.** State up front: naive
    voting is capped by correlated errors, not by the number of judges. Ask (or
    infer) whether the user has already measured co-failure/agreement on their
-   own data — if not, that's the first gap to flag, not a method choice.
+   own data — if not, that's the first gap to flag, not a method choice. Also
+   compare the panel with its best single judge: if that judge wins, use it.
+   A better formula will not rescue a correlated panel; in one study weighting
+   and Dawid-Skene closed at most 11% of the gap to independent voting.
    Full evidence: `references/aggregation-methods.md#why-naive-voting-fails`.
 
 2. **Match the situation to a method** using
    `references/aggregation-methods.md#method-selection-table`:
    - Classification with a validation set → weight votes by each model's
-     validation-set macro-F1, never by self-reported confidence.
+     validation-set macro-F1, never by self-reported confidence. Expect a
+     small gain over an equal vote when the models err together.
    - Reasoning/math → trace-level synthesis (aggregate reasoning traces, not
      just final answers).
    - Subjective quality evaluation → a council of judges, synthesized —
@@ -149,23 +150,10 @@ inlining every paper's numbers.
 - Don't recommend more judges as a fix for unreliability without first
   asking whether errors are correlated — more correlated judges can add cost
   without adding independent signal.
-- Pairwise comparison is O(n²); don't default to full pairwise at scale —
-  pointwise plus periodic pairwise calibration is the production default.
 - A "council" that always resolves to the majority-vote answer with no
   escalation path or human-in-the-loop for high-disagreement cases has quietly
   reintroduced the naive-voting failure mode this skill exists to avoid.
 - Cite only the named papers/sources in `references/aggregation-methods.md`.
-
-## Siblings
-
-- `llm-council-when` — whether to use a council at all for a given task.
-- `llm-council-architecture` — pipeline topology and stage design.
-- `llm-council-members` — which models/judges to include and how many.
-- `llm-council-prompts` — writing the prompts for each stage.
-- `llm-council-cost` — budgeting and cost tradeoffs across council designs.
-- `llm-council-failure-modes` — broader council failure modes beyond
-  aggregation.
-- `llm-council-harness` — running/orchestrating the council end to end.
 
 ## References
 

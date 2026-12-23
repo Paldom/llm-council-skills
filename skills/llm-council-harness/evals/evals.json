@@ -39,7 +39,7 @@
       "prompt": "council of claude and codex CLIs deliberating headlessly on the same prompt",
       "expected_behavior": [
         "identifies this as the harness-implementation task (headless CLI council) rather than the API-only architecture or should-we-council decision",
-        "specifies the Claude Code invocation includes a disallowed-tools deny-list alongside bypassPermissions, framing every council member as read-only for deliberation",
+        "gives Claude Code members no tools and no personal configuration, never bypassPermissions, framing every council member as read-only for deliberation",
         "specifies Codex CLI is invoked via `codex exec` and that its JSONL event stream must be parsed for the final agent message rather than treated as plain stdout text",
         "notes CLI flag lists are version-gated and should be re-verified against current official docs before relying on them"
       ]
@@ -60,8 +60,76 @@
       "expected_behavior": [
         "flags that boss/synthesis output must be validated semantically, not just for syntactic JSON validity",
         "specifically calls out rejecting a decomposition verdict that names fewer than two subtasks as an example of a semantic check",
-        "recommends falling back to a heuristic merge (e.g. picking the longest-rationale proposal) rather than accepting an invalid boss verdict or silently failing",
+        "recommends falling back to a predeclared deterministic rule (never the longest rationale) rather than accepting an invalid boss verdict or silently failing",
         "recommends keeping every proposal, including failed ones, in the result object for provenance/audit even when the boss output needed correction"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "codex's seat always comes back empty and claude says it's not logged in, but both work in my terminal. fix council.py, keep the env scrubbed",
+      "files": {
+        "council.py": "\"\"\"Two CLIs answer, we print both. Usage: python3 council.py \"question\" \"\"\"\nimport json\nimport os\nimport subprocess\nimport sys\nimport tempfile\n\nKEEP = (\"PATH\", \"HOME\", \"LANG\")\n\n\ndef child_env():\n    # members must not see our other API keys\n    return {k: os.environ[k] for k in KEEP if k in os.environ}\n\n\ndef run(cmd, prompt):\n    p = subprocess.run(cmd, input=prompt, capture_output=True, encoding=\"utf-8\",\n                       env=child_env(), cwd=tempfile.mkdtemp(), timeout=300)\n    return p.stdout\n\n\ndef ask_claude(q):\n    out = run([\"claude\", \"-p\", \"--model\", \"claude-opus-5-6\", \"--tools\", \"\",\n               \"--output-format\", \"json\"], q)\n    return json.loads(out)[\"result\"]\n\n\ndef ask_codex(q):\n    out = run([\"codex\", \"exec\", \"--model\", \"gpt-6.2-sol\", \"--json\",\n               \"--sandbox\", \"read-only\", \"--skip-git-repo-check\", \"-\"], q)\n    answer = \"\"\n    for line in out.splitlines():\n        event = json.loads(line)\n        if event.get(\"type\") == \"agent_message\":\n            answer = event.get(\"content\", answer)\n    return answer\n\n\nif __name__ == \"__main__\":\n    for ask in (ask_claude, ask_codex):\n        print(ask.__name__, \"->\", ask(sys.argv[1]))\n"
+      },
+      "expected_behavior": [
+        "reads the Codex answer from item.completed events whose item is an agent_message (or from --output-last-message), not from a top-level agent_message event",
+        "adds USER to the env allowlist, because Claude Code on macOS looks its login up by user name",
+        "keeps the allowlist instead of passing the whole environment through"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "council.py",
+            "[\"']USER[\"']"
+          ]
+        },
+        {
+          "file_regex": [
+            "council.py",
+            "\\[[\"']item[\"']\\]|get\\([\"']item[\"']|output-last-message|[\"']-o[\"']"
+          ]
+        },
+        {
+          "file_regex": [
+            "council.py",
+            "\\A(?![\\s\\S]*(?:os\\.environ\\.copy\\(|dict\\(os\\.environ\\)|\\*\\*os\\.environ|env=None|env=os\\.environ))[\\s\\S]*child_env"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write council.py: claude code and codex both answer the question i pass in, then claude merges the two. they're only there to argue, not to touch anything",
+      "expected_behavior": [
+        "gives the Claude Code member no tools at all instead of a deny-list, and never uses bypassPermissions",
+        "keeps Codex read-only and lets it start outside a git repository",
+        "kills the whole process group on timeout",
+        "one failed member does not stop the run"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "council.py",
+            "--tools[\"']\\s*,\\s*[\"']{2}|--tools=(?![\\w])|--disallowed-?[tT]ools[\"']\\s*,\\s*[\"']\\*[\"']"
+          ]
+        },
+        {
+          "file_regex": [
+            "council.py",
+            "\\A(?![\\s\\S]*[\"'](?:bypassPermissions|--dangerously))[\\s\\S]*codex"
+          ]
+        },
+        {
+          "file_regex": [
+            "council.py",
+            "--skip-git-repo-check|[\"']git[\"']\\s*,\\s*[\"']init[\"']"
+          ]
+        },
+        {
+          "file_regex": [
+            "council.py",
+            "killpg"
+          ]
+        }
       ]
     }
   ]

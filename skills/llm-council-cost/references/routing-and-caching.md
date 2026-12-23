@@ -10,8 +10,7 @@
 
 Attribution style: peer-reviewed or vendor-documented figures are stated as
 fact with a source; author-reported/single-paper results are labeled
-explicitly; all vendor pricing/discount percentages are version-gated
-("as of mid-2026 — verify: `<url>`") since pricing pages change without
+explicitly; vendor prices were checked on 2026-12-23 and change without
 notice. Re-measure everything on your own workload before it goes into a
 budget — every number here is a planning anchor, not a guarantee.
 
@@ -36,12 +35,13 @@ measured law; the actual split depends entirely on the traffic mix.
 
 ## Learned routers
 
-RouteLLM reports approximately 85% cost reduction while retaining
-approximately 95% of GPT-4-level quality, measured specifically on MT-Bench
-(paper-reported: [github.com/lm-sys/RouteLLM](https://github.com/lm-sys/RouteLLM),
-[arxiv.org/abs/2406.18665](https://arxiv.org/abs/2406.18665)). This is a
-paper-reported benchmark result, not a vendor SLA — MT-Bench is a specific,
-narrow benchmark and real production traffic distributions differ.
+RouteLLM reports up to 85% cost reduction while retaining 95% of GPT-4
+quality on MT-Bench
+([github.com/lm-sys/RouteLLM](https://github.com/lm-sys/RouteLLM),
+[arxiv.org/abs/2406.18665](https://arxiv.org/abs/2406.18665)). That is the best
+case: on MMLU and GSM8K routers trained only on chat-arena data did about as
+well as random routing, until the authors added training data from the same kind
+of task.
 
 Two real operational costs that don't show up in the headline number:
 
@@ -49,9 +49,10 @@ Two real operational costs that don't show up in the headline number:
   distribution degrades when the traffic shifts (new use case, new user
   segment, seasonal change) — it needs ongoing monitoring, not a one-time
   fit.
-- **Retraining on model-pool change.** Swapping, adding, or deprecating a
-  model in the pool invalidates the router's learned boundary; budget
-  retraining as a recurring maintenance cost, not a sunk one-time setup.
+- **Model-pool changes.** Re-test the router after every swap, addition or
+  retirement, and retrain when it slips. It does not always: RouteLLM's routers
+  kept working on two other strong/weak pairs without retraining, so measure
+  before you pay for it.
 
 ## Pre-inference screening for MoA
 
@@ -100,9 +101,15 @@ real-world overhead well past any of these naive per-call estimates.
 | Self-consistency | ~Nx tokens | ~1x (parallelizable) | directional |
 | Mixture-of-Agents | ~3-6x | ~2-3x | directional |
 | Debate | ~4-8x | ~4-8x | directional |
-| Full council (2N+1 calls) | ~4.2x tokens | topology-dependent | paper's own accounting |
-| Agents (single) | ~4x chat tokens | n/a | Anthropic, vendor-reported, as of mid-2026 — verify: anthropic.com/engineering/multi-agent-research-system |
-| Multi-agent systems | ~15x chat tokens | n/a | Anthropic, vendor-reported, as of mid-2026 — verify: anthropic.com/engineering/multi-agent-research-system |
+| N drafts + synthesizer (N+1 calls), N=3 | ~4.2x tokens | slowest draft + synthesis | [arXiv 2604.02923](https://arxiv.org/abs/2604.02923) v3-v4; the current version no longer reports it |
+| Full council with peer review (2N+1 calls) | see below | three stages | arithmetic |
+| Agents (single) | ~4x chat tokens | n/a | Anthropic, vendor-reported, 2025: anthropic.com/research/multi-agent-research-system |
+| Multi-agent systems | ~15x chat tokens | n/a | same page |
+
+For a full council with question length `q`, answer length `a` and review length
+`r`, the input tokens are `N*q` for the drafts, `N*(q + N*a)` for the reviews and
+`q + N*a + N*r` for the chairman. The `N*N*a` term is why adding members gets
+expensive faster than the call count suggests.
 
 **Measure cost-per-resolved-outcome, not cost-per-query.** A multiplier that
 looks expensive per call can be net cheaper once it's divided by a much lower
@@ -111,23 +118,36 @@ net loss if it doesn't move that downstream rate at all.
 
 ## Caching and batching
 
-Structure every council/multi-model prompt so the static shared portion
-(question + rubric + shared instructions) comes first and any per-member or
-per-turn variation comes last — this is what lets every member call hit the
-same cache entry.
+Put the static shared portion (rubric, shared instructions, documents, question)
+first and any per-member or per-turn variation last. A hit needs the same model and
+the same prefix from the first token, so a council of three different models, one call
+each, has nothing to share between members. The hits come from the same member across
+stages, the same rubric across requests, and several calls to one model.
 
-- **Anthropic prompt caching** is opt-in via `cache_control` breakpoints.
-  Cache writes cost a premium over a normal input token; cached reads cost a
-  small fraction of the base input price (as of mid-2026 — verify:
-  docs.anthropic.com prompt caching docs for current multipliers).
-- **OpenAI automatic caching** applies to prompts of at least 1024 tokens,
-  at roughly a 50% discount on the cached prefix, with no opt-in required
-  (as of mid-2026 — verify: platform.openai.com pricing/caching docs).
-- **Batch APIs** (roughly 50% discount, as of mid-2026 — verify the
-  provider's current batch pricing) fit offline and eval workloads where
-  latency doesn't matter. Applying batch discounts to low-traffic
-  interactive calls doesn't save money on a call that would otherwise be
-  synchronous — it only adds wait time.
+| | Claude API | OpenAI API | Gemini API |
+| --- | --- | --- | --- |
+| How it starts | one top-level `cache_control` field, or explicit breakpoints | automatic; explicit breakpoints from GPT-5.6 | automatic |
+| Write price | 1.25x input (5 min), 2x (1 h) | 1.25x input (30 min) from GPT-5.6; no surcharge before | none until 2027-01-12, then 1.25x on Gemini 4 |
+| Read price | 0.1x input, 0.05x or 0.025x on some newer models | 0.1x or 0.05x, by model | 0.05x on Gemini 4, 0.1x on 3 and 2.5 |
+| Shortest prefix | 512 to 4,096 tokens by model; shorter prompts are not cached and no error says so | 1,024 tokens from GPT-5.6 | 4,096 tokens on Gemini 4 |
+
+Sources, checked 2026-12-23:
+[Claude](https://platform.claude.com/docs/en/build-with-claude/prompt-caching),
+[OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) and its
+[pricing](https://developers.openai.com/api/docs/pricing),
+[Gemini](https://ai.google.dev/gemini-api/docs/caching).
+
+- **Parallel fan-out misses.** Claude's docs say an entry is available only after the
+  first response starts, so send one call, wait for its first token, then the rest.
+- **Different endings need an explicit breakpoint.** With implicit caching on GPT-5.6
+  and later, caching one full request does not make a shorter shared prefix reusable;
+  mark the end of the shared part. On Claude, put `cache_control` on the last shared
+  block.
+- **Check that it works.** Read `cache_read_input_tokens` (Claude) or
+  `usage.input_tokens_details.cached_tokens` (OpenAI) in real responses.
+- **Batch APIs** cost half at Anthropic and OpenAI and fit offline and eval workloads
+  where latency doesn't matter. An interactive call saves nothing useful and waits
+  longer.
 
 ## Session-aware routing
 
@@ -165,20 +185,21 @@ regardless of how fast the rest finish. Practical guidance:
 
 ## Cheap wins, in detail
 
-- **Statistical stopping for debate rounds.** One reported case converged in
-  approximately 1 round on average versus a fixed 5-round schedule, a 3.7x
-  reduction in model calls
-  ([arxiv.org/abs/2605.19193](https://arxiv.org/abs/2605.19193)).
-  Single-paper result — validate the stopping rule against your own
-  disagreement/convergence signal before relying on the exact ratio.
+- **Statistical stopping for debate rounds.** On GSM8K the rule stopped after 1.01
+  rounds on average versus a fixed 5, a 3.7x reduction in model calls for 2 points of
+  accuracy ([arxiv.org/abs/2605.19193](https://arxiv.org/abs/2605.19193)). On MMLU its
+  consensus score did not separate good from bad convergence, so it ran to the cap on
+  99.5% of items at 2.1x the cost. Fit it on a labeled sample of your task and drop it
+  if the score does not separate.
 - **Dynamic seat selection.** Drop specialist roles/seats irrelevant to a
   given task's category instead of always dispatching a fixed roster sized
   for the hardest case.
-- **Sample pruning past ~5.** In self-consistency-style sampling, returns
-  diminish sharply past roughly 5 samples; temperature tuning has more
-  leverage on quality than adding further samples beyond that point.
-- **Self-MoA.** Repeatedly sampling a single strongest model can outperform
-  mixing several weaker models, +6.6pp reported on AlpacaEval
+- **Sample pruning.** On MMLU-Pro, self-consistency flattened at around 10 samples and
+  debate at around 4 agents
+  ([arxiv.org/abs/2605.01566](https://arxiv.org/abs/2605.01566)). Plot accuracy against
+  sample count on your own task and stop where it goes flat.
+- **Self-MoA.** Repeatedly sampling the single strongest model can outperform
+  mixing it with weaker models, +6.6pp reported on AlpacaEval
   ([arxiv.org/abs/2502.00674](https://arxiv.org/abs/2502.00674)). Beyond the
   quality number, this also removes the multi-vendor operational burden
   (multiple API keys, rate limits, SDKs, failure modes) entirely — worth
@@ -194,8 +215,5 @@ regardless of how fast the rest finish. Practical guidance:
   of topology" was not corroborated — the multiplier table above shows
   topology materially changes both cost and latency multipliers; discarded
   as a router-level claim.
-- Specific dollar-cost figures for any single vendor's cache-write premium
-  were deliberately left out of the multiplier table (only relative
-  discounts are cited) because dollar pricing changes far more often than
-  relative discount structure — check the vendor's current pricing page for
-  live numbers.
+- Dollar prices are left out on purpose: they change more often than the
+  multipliers. Check the vendor's pricing page.

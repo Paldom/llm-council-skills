@@ -30,9 +30,8 @@ Use when the user wants to:
 - Design an incident escalation path for AI harms.
 - Reconcile AI oversight across multiple jurisdictions (US/EU/UK/China).
 
-Trigger even when the user never says "governance council" — e.g. "we need a
-review process before shipping models," "who signs off on AI launches,"
-"no one here can say no to a risky launch."
+The user need not say "governance council": any question about who may approve,
+delay or stop an AI launch counts.
 
 ## When NOT to use
 
@@ -100,9 +99,9 @@ review process before shipping models," "who signs off on AI launches,"
    per-jurisdiction annexes for US/EU/UK/China, "stricter control wins" as the
    conflict rule. See
    `references/governance-council-design.md#jurisdiction-lanes` and
-   **flag every jurisdiction fact as time-sensitive**: state it, then tell the
-   user to verify current thresholds/dates against the official source before
-   relying on it.
+   **take the dates from there, not from memory**: in 2026 the EU moved its
+   high-risk deadlines and Colorado replaced its AI Act. State each fact, then
+   tell the user to verify it against the official source before relying on it.
 8. **Report the KPIs that matter** (targets in
    `references/governance-council-design.md#kpis`): review coverage,
    decision latency, dissent visibility, launch-condition completion,

@@ -30,9 +30,8 @@ Use when the user describes any of:
 - Whether an oversight/judge/chairman layer actually adds independent
   scrutiny, or just rubber-stamps.
 
-Trigger even when the user never says "council" — e.g. "all three reviewers
-rubber-stamp each other's answers, how do I make them actually disagree?",
-"is it bad that our judge models all fail on the exact same inputs?".
+The user need not say "council": any setup where one model reads another's
+output counts.
 
 ## When NOT to use
 
@@ -89,11 +88,13 @@ rubber-stamp each other's answers, how do I make them actually disagree?",
      (foundation disclosure) — the single highest-leverage move, since it
      removes the anchor before it forms.
    - Recommend anonymized authorship in review, a designated
-     evidence-mandatory dissenter role, and a hard round cap (≤3).
+     evidence-mandatory dissenter role, and a hard round cap (≤3); at the cap,
+     send a tie to a fresh-eyes reviewer or a human.
    - Recommend a fresh-eyes reviewer that sees only the final artifact,
      never the debate history.
-   - Treat fast convergence (>70%) as suspicious, not reassuring — route it
-     to a mandatory counterfactual round instead of an early exit.
+   - Treat fast convergence (start with >70% agreement as the trigger and
+     tune it) as suspicious, not reassuring — route it to a mandatory
+     counterfactual round instead of an early exit.
    - Explicitly warn against a blunt "always disagree" system prompt, and
      against shipping any anti-sycophancy intervention without validating
      it on an external benchmark first (it can overshoot into hostile
@@ -110,7 +111,8 @@ rubber-stamp each other's answers, how do I make them actually disagree?",
      may draft, never execute.
    - Recommend giving deliberation members **no** file/shell/web tools —
      scope tools per-tool-call, not per-agent, so one compromised output
-     can't inherit the union of every grant in the pipeline.
+     can't inherit the union of every grant in the pipeline. For members that
+     are coding CLIs, `llm-council-harness` has the flags.
    - Treat every inter-agent message as untrusted, exactly like a tool
      result or user prompt.
    - Fail closed on ambiguous instruction provenance. If the user proposes
@@ -151,43 +153,12 @@ layers assumed independent by default), and points to
 `references/defenses.md` for full citations rather than inlining every
 paper's numbers.
 
-## Failure modes to name explicitly
-
-- **Consensus treated as proof** — fast, unanimous agreement is the
-  situation most likely to be groupthink or correlated error, not confirmed
-  correctness.
-- **"Ask for clarification" proposed as an injection defense** — measured
-  to raise attack success, not lower it.
-- **Blunt "always disagree" prompting** as the fix for sycophancy — trades
-  false agreement for manufactured, low-information conflict.
-- **Tool access granted per-agent instead of per-tool-call** — one
-  compromised member inherits every other member's permissions.
-- **A judge/chairman layer assumed independent by construction** — audit it
-  for the same correlation as any other member.
-- **Uncapped debate** — tends toward hanging (anchoring, no resolution) or
-  slow capitulation, not a better answer; cap rounds and route ties to a
-  fresh-eyes reviewer or a human.
-
 ## Gotchas
 
-- Don't cite the "single dissenter cuts yielding 54-73pp" figure — it could
-  not be verified against its source paper and is deliberately excluded;
-  see the discard note in `references/defenses.md#sycophancy-and-groupthink`.
 - Provider-mixing and "more judges" both reduce correlation somewhat; never
   present either as sufficient on their own — they still require
   measurement on the user's own data.
 - Cite only the named sources in `references/defenses.md`.
-
-## Siblings
-
-- `llm-council-when` — whether to use a council at all for a given task.
-- `llm-council-architecture` — pipeline topology and stage design.
-- `llm-council-members` — which models/judges to include and how many.
-- `llm-council-aggregation` — combining votes/verdicts once the process is
-  trusted.
-- `llm-council-prompts` — writing the prompts for each stage.
-- `llm-council-cost` — budgeting and cost tradeoffs across council designs.
-- `llm-council-harness` — running/orchestrating the council end to end.
 
 ## References
 

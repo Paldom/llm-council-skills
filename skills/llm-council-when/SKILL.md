@@ -35,8 +35,8 @@ Not for:
 Default: **one strong model, long thinking budget.** A council only earns its
 multiplier when **all four** hold:
 
-1. **Task is hard or ambiguous.** Compute-matched gains concentrate on hard
-   items — easy items barely move. See `references/evidence.md#core-decision-rule`.
+1. **Task is hard or ambiguous.** Extra compute of any kind pays on hard items;
+   easy items barely move. See `references/evidence.md#core-decision-rule`.
 2. **Task is parallelizable/decomposable**, not one sequential reasoning chain.
    Under equal thinking-token budgets, a single agent often matches or beats
    debate/ensembles on multi-hop reasoning.
@@ -44,7 +44,8 @@ multiplier when **all four** hold:
    council typically costs.
 4. **Genuinely heterogeneous members are available.** Ensemble accuracy is
    capped by the rate at which *all* models fail together — check this on your
-   own candidate pool, don't assume diversity.
+   own candidate pool, don't assume diversity: models from one family fail
+   together, and so do the strongest models from different vendors.
 
 If any one of these fails, stay with the single strong model.
 
@@ -57,10 +58,11 @@ If any one of these fails, stay with the single strong model.
    user tells you. Don't skip straight to a verdict.
 3. **Apply the methodological trap check to any evidence offered.** If the user
    cites a benchmark or a prior result showing a council/debate/ensemble wins,
-   ask: were thinking-token budgets equalized between arms? Multi-agent-debate
-   gains that vanish under equal budgets, or that are mostly majority voting in
-   disguise, are the single most common way people over-adopt councils. See
-   `references/evidence.md#the-methodological-trap`.
+   ask: were thinking-token budgets equalized between arms, and was the
+   baseline the best single model? Multi-agent-debate gains that vanish under
+   equal budgets, or that are mostly majority voting in disguise, are the most
+   common way people over-adopt councils. The evidence is mixed, not one-sided:
+   see `references/evidence.md#the-methodological-trap`.
 4. **Reframe economics as cost-per-resolved-outcome**, not cost-per-query.
    Tripling per-query spend can be net cheaper if it meaningfully cuts a costly
    downstream error rate — but only if that downstream cost is actually
@@ -97,14 +99,9 @@ A complete answer:
 
 ## Failure modes & gotchas
 
-- **Taking a "council wins" benchmark at face value.** Check token-budget
-  parity first — this is the single highest-leverage question to ask.
-- **Assuming homogeneous models are diverse.** Same-family models sharing a
-  training pedigree correlate more than pairwise-correlation metrics suggest;
-  the co-failure rate (all models wrong together) is the number that matters,
-  and correlation metrics underprice it.
-- **Confusing "council of judges for evaluation" with "council for generation."**
-  The former has real, replicated support; the latter mostly doesn't yet.
+- **Comparing the council with an average member.** The comparison that decides
+  it is council against the *best* single member. In one 2026 study a
+  three-model council beat two of its members clearly and only tied the third.
 - **Treating auto-generated/ad-hoc multi-agent scaffolding as free.** It has
   been shown to underperform plain CoT + self-consistency at several times the
   cost when not purpose-built.
@@ -115,13 +112,3 @@ A complete answer:
 
 - `references/evidence.md` — full evidence base with citations, discarded/
   unverified claims, and a table of contents.
-
-## Siblings
-
-- `llm-council-architecture` — designs the pipeline once a council is decided on.
-- `llm-council-members` — picks council composition and diversity.
-- `llm-council-aggregation` — combines member answers into one output.
-- `llm-council-cost` — gates/routes to cut an existing council's cost.
-- `llm-council-prompts` — writes stage-specific prompts (debate, synthesis, judge).
-- `llm-council-failure-modes` — defenses against conformity, collapse, and drift.
-- `llm-council-harness` — headless CLI implementation of a council.

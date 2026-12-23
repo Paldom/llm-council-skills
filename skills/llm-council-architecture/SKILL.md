@@ -53,8 +53,8 @@ Source: karpathy/llm-council (Nov 2025, github.com/karpathy/llm-council).
    A/B/C..." before any member ranks the others on accuracy and insight.
    **Anonymization is the single load-bearing design choice.** Revealing
    real model identities during deliberation measurably increased
-   behavioral convergence (cosine similarity 0.56 → 0.77, p = 0.001;
-   arxiv.org/abs/2604.00026) — anonymity is what blocks brand bias,
+   behavioral convergence (similarity of coded behavior profiles 0.56 → 0.77,
+   p = 0.001; arxiv.org/abs/2604.00026) — anonymity is what blocks brand bias,
    deference to a "flagship" name, and self-preference. Karpathy's original
    does **not** exclude self-votes: each model also ranks its own
    (anonymized) answer, and his own observation is that models are
@@ -65,9 +65,10 @@ Source: karpathy/llm-council (Nov 2025, github.com/karpathy/llm-council).
    the rankings and responses into one final answer. This is the known weak
    point (github.com/karpathy/llm-council/issues/3, "Chairman over-influence"):
    a dominant chairman re-homogenizes whatever diversity the panel produced.
-   Two variants: chairman as a regular council member (cheap, reuses a call)
-   vs. a separate model that never generates its own answer (avoids
-   self-bias in synthesis). A stricter variant keeps the judge blind to the
+   Two variants: chairman as a regular council member (one vendor fewer to
+   run, but it judges its own draft) vs. a separate model that never
+   generates its own answer (avoids that self-bias). Synthesis is one call
+   either way. A stricter variant keeps the judge blind to the
    raw user input entirely, showing it only the structured stage outputs.
 
 Cost: a full council run is **2N + 1** model calls for N members (N draft +
@@ -92,11 +93,13 @@ adversarial-member-accuracy-collapse, vendor single-agent-first guidance).
 ## Round caps and stopping rules
 
 - Cap debate at **≤ 3 rounds** — sycophancy compounds with additional rounds.
-- Prefer a **statistical stopping rule over a fixed round count**. A
-  Wald-SPRT compute governor converged in an average of 1.01 rounds / 4.06
-  calls vs. 15 calls for fixed-5-round debate, at 97.0% vs. 99.0% GSM8K
-  accuracy — a reported 3.7x call cut for a 2-point accuracy cost
-  (arxiv.org/abs/2605.19193, author-reported figures).
+- Prefer a **statistical stopping rule over a fixed round count, if it
+  calibrates on your task**. A Wald-SPRT compute governor stopped after an
+  average of 1.01 rounds / 4.06 calls vs. 15 calls for fixed-5-round debate, at
+  97.0% vs. 99.0% GSM8K accuracy. On MMLU the same rule could not tell useful
+  agreement from useless: it ran to the cap on 99.5% of items at 2.1x the cost
+  (arxiv.org/abs/2605.19193, author-reported). Test it on a labeled sample and
+  keep the round cap as the backstop.
 - **Early agreement is not a correctness signal.** Consensus is cheap to
   reach and cheap to trust wrongly because member errors are correlated.
   Treat fast agreement on a high-stakes run as a flag to sample once more
@@ -131,16 +134,17 @@ Deeper failure taxonomy (cascading failures, poison-pill inputs, etc.) is
 `llm-council-failure-modes` — this skill only owns "the pipeline keeps
 running when something breaks."
 
-## Frameworks reality (as of mid-2026)
+## Frameworks reality (checked December 2026)
 
-No major framework ships a council primitive — hand-roll it:
+Frameworks give you fan-out and group chat, not anonymized review plus a
+chairman. Build those two on top:
 
 - **LangGraph**: a fan-out/fan-in subgraph plus a synthesis node, for
   production control flow.
 - **CrewAI**: a crew with an explicit chairman role, for prototyping.
-- **AutoGen** is in maintenance mode; Microsoft directs new work to
-  Microsoft Agent Framework (1.0 GA reported April 3, 2026 — verify against
-  devblogs.microsoft.com/agent-framework before relying on the date).
+- **Microsoft Agent Framework**: built-in concurrent and group-chat
+  orchestrations. It replaces **AutoGen**, which is archived and gets no
+  security fixes; do not start new work on it.
 - Headless coding-CLI councils (e.g. multiple CLI agent instances instead
   of API calls) are `llm-council-harness`, not this skill.
 
@@ -157,16 +161,6 @@ When this skill is used, produce:
 4. The failure-handling plan for a dead member and a dead chairman.
 5. Explicit call-outs of anything owned by a sibling skill instead of
    solving it inline.
-
-## Siblings
-
-- `llm-council-when` — whether a council is warranted at all.
-- `llm-council-members` — which models to select for the panel.
-- `llm-council-aggregation` — the ranking/scoring math.
-- `llm-council-prompts` — exact prompt wording per stage.
-- `llm-council-cost` — token/latency budget tuning.
-- `llm-council-failure-modes` — deeper failure taxonomy.
-- `llm-council-harness` — headless coding-CLI councils.
 
 See `references/topologies.md` for full citations and the deeper
 topology/stopping-rule argument.

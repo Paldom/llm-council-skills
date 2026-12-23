@@ -8,7 +8,7 @@
     {
       "name": "llm-council-skills",
       "source": ".",
-      "description": "Agent Skills for building and operating LLM councils - multi-model deliberation with anonymized peer review, robust aggregation, calibrated escalation, and defenses against correlated failure.",
+      "description": "Decide whether several LLMs beat your best one, then build and run the council - members, prompts, anonymized review, vote aggregation, cost, failure defenses, and councils of coding CLIs. Plus a human AI governance council.",
       "category": "development"
     }
   ]

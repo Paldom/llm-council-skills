@@ -28,11 +28,11 @@ catch each other).
 
 The direct evidence:
 
-- Across 350+ models, when two models both get a question wrong, they pick
-  the **same** wrong answer roughly **60% of the time** — far above what
-  independent errors would predict. Critically, this error correlation is
-  **higher among more accurate models**: as models improve, they don't just
-  get better, they converge toward the same failure modes ("Correlated Errors
+- In a study of 350+ models, when two models both got a question wrong, they
+  picked the **same** wrong answer **60% of the time** on one leaderboard
+  dataset. Sharing an architecture or a provider raises the correlation, and
+  **larger, more accurate models have highly correlated errors even with
+  different architectures and providers** ("Correlated Errors
   in Large Language Models," ICML 2025 —
   proceedings.mlr.press/v267/kim25e.html; arxiv.org/abs/2506.07962).
 - A panel of 9 frontier judge models spanning 7 model families, used as an
@@ -42,9 +42,9 @@ The direct evidence:
 - Homogeneous multi-agent debate can **underperform** a single model doing
   isolated self-correction, because agreement in a same-model (or
   near-identical) panel comes from sycophantic conformity rather than genuine
-  convergence — modal adoption of one member's initial answer reached up to
-  **85.5%** regardless of correctness ("The Cost of Consensus,"
-  arxiv.org/abs/2605.00914).
+  convergence — agents adopted the majority answer up to **85.5%** of the
+  time ("The Cost of Consensus," arxiv.org/abs/2605.00914; teams of ten
+  copies of one 7-8B model).
 
 Practical read: if the council's job is to catch each other's errors, the
 members need genuinely different failure surfaces. That means different
@@ -84,12 +84,10 @@ than fixing it once.
 3–5 heterogeneous models is the practical sweet spot for most council setups:
 minimum one model each from different providers (e.g. Anthropic + OpenAI +
 Google as a baseline triad), adding xAI or a strong open-weight model for
-more spread when the task warrants it. Azure's own multi-agent orchestration
-guidance recommends keeping group-chat-style orchestration to about three or
-fewer agents to keep the interaction controllable (as of mid-2026 — this is a
-vendor recommendation that may shift; verify against
-learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns
-before treating it as current).
+more spread when the task warrants it. Azure's multi-agent guidance recommends
+three or fewer agents for group-chat orchestration, where agents share one thread,
+to keep the interaction controllable (checked December 2026:
+learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns).
 
 Two tiers of the same family (e.g. a vendor's flagship plus its mini/fast
 tier) adds negligible diversity relative to adding a second provider — they
@@ -108,6 +106,11 @@ ensembling) — can **beat** mixing in weaker heterogeneous models, gaining
 a genuinely weaker proposer dilutes the ensemble's average quality even if it
 adds some decorrelation.
 
+The reverse holds when the members are equally good: at matched quality,
+heterogeneous ensembles with low error correlation beat Self-MoA
+(arxiv.org/abs/2606.27288). The practical rule is to mix models of similar
+strength, not to add a weak one for variety.
+
 Reconciling this with the correlated-errors evidence above: heterogeneity's
 value is highest on tasks that are ambiguous or value-laden — no single
 ground truth to converge on, where different failure modes surface different
@@ -121,9 +124,10 @@ heterogeneity tax on tasks that don't need it.
 Council members should be anonymized to each other and to any judge/chairman
 during deliberation. Direct evidence: revealing real model names during
 multi-model deliberation **increased** behavioral convergence between models
-— cosine similarity of responses rose from **0.56 to 0.77** (p = 0.001) once
-identities were disclosed ("Who Am I, and Who Else Is Here?,"
-arxiv.org/abs/2604.00026). The mechanism is plausibly social: a model that
+— the cosine similarity of their behavior profiles (messages coded on six
+behaviors) rose from **0.56 to 0.77** (p = 0.001) once identities were
+disclosed ("Who Am I, and Who Else Is Here?," arxiv.org/abs/2604.00026,
+single-author preprint). The mechanism is plausibly social: a model that
 knows it's "GPT" being compared against "Claude" and "Gemini" anchors on
 perceived reputational priors rather than reasoning independently. Whatever
 the mechanism, identity signals measurably erode the diversity the panel was
@@ -135,7 +139,8 @@ deliberation, not just the peer-review stage.
 
 When layering role prompts on top of already-diverse models, the design
 principle is **cognitive constraints, not costumes**: mandate a behavior
-("you are REQUIRED to identify at least one concrete flaw before concluding")
+("find the strongest concrete flaw before concluding, or state that a real search
+found none", so the seat does not invent one)
 rather than assign an identity ("you are a skeptic"). Identity framings
 invite roleplay; behavioral mandates force the actual output to diverge.
 
@@ -235,6 +240,7 @@ decisions where being wrong is expensive.
 - Azure multi-agent orchestration guidance (verify currency):
   learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns
 - Self-MoA (repeated sampling of one strong model): arxiv.org/abs/2502.00674
+- Co-failure ceiling, and mixed panels at matched quality: arxiv.org/abs/2606.27288
 - Who Am I, and Who Else Is Here? (identity disclosure increases
   convergence): arxiv.org/abs/2604.00026
 - Warmth-tuning error-rate/sycophancy finding (Nature, 2026):

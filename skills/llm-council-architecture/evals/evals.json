@@ -60,6 +60,36 @@
         "cites evidence for restraint (majority voting explains most of multi-agent debate's gains; a single persuasive adversarial member can cut group accuracy 10-40%)",
         "notes no major framework ships a council primitive as of mid-2026 and recommends hand-rolling via a LangGraph fan-out/fan-in subgraph or a CrewAI crew for prototyping"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "4 models draft, rank each other's drafts, then a separate model writes the answer. write up the pipeline in DESIGN.md so we can build it",
+      "expected_behavior": [
+        "lays out the stages with what each one receives and returns, in a structured format",
+        "hides who wrote which draft before the ranking stage",
+        "counts the calls: 4 drafts, 4 rankings, 1 synthesis",
+        "says what happens when a drafting model fails and when the final model fails"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "(?i)anonymi|\\bblind"
+          ]
+        },
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "(?i)\\b(?:9|nine)\\b[^\\n]{0,40}\\bcalls?\\b|\\bcalls?\\b[^\\n]{0,60}\\b(?:9|nine)\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "(?i)(?:chair\\w*|synthesi[sz]\\w*|final model|writer)[^\\n]{0,200}(?:fail|time[sd]? ?out|timeout|unavailable|down\\b|error)[^\\n]{0,200}(?:rank|top|best|highest)"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -17,14 +17,16 @@ council attractive — shared training data, agreeable models, agent-to-agent
 trust — are exactly what sycophancy, groupthink, and prompt injection
 exploit. Four failure clusters below, one root cause: correlation.
 
-- When two models err, they pick the **same wrong answer** roughly 60% of
-  the time, measured across 350+ models — and this correlation **rises with
-  accuracy**, i.e. your strongest models are the most correlated ones (ICML
+- When two models both err, they pick the **same wrong answer** 60% of the
+  time on one leaderboard dataset, in a study of 350+ models. Larger, more
+  accurate models have **highly correlated errors even across providers**,
+  so a panel of the strongest models is not automatically independent (ICML
   2025, proceedings.mlr.press/v267/kim25e.html).
-- Any ensemble's accuracy is capped by its all-fail-together rate β (β ≈
-  5.2% on math, ≈ 7.9% on code). Pairwise agreement metrics — the usual
-  eyeball check — underprice this tail by roughly 2.5x, so a council can
-  look more independent than it is (arxiv.org/abs/2606.27288).
+- A vote or a router cannot beat 1 − β, where β is the rate at which all
+  members fail together (β ≈ 5.2% on math, ≈ 7.9% on code). A model fitted to
+  pairwise agreement — the usual eyeball check — underprices this tail by
+  roughly 2.5x on math, so a council can look more independent than it is
+  (arxiv.org/abs/2606.27288).
 - A 9-judge panel spanning 7 model families carried the statistical
   information of only about 2 effectively independent votes
   (arxiv.org/abs/2605.29800).
@@ -53,7 +55,8 @@ swap.
   panel) as the dominant failure mode ("12 Angry AI Agents",
   arxiv.org/abs/2605.01986).
 - A single persuasive adversarial agent can cut group accuracy 10–40% and
-  raise incorrect-consensus rates by more than 30 percentage points; the
+  raise consensus on wrong answers by more than 30%; more agents or more
+  rounds did not reliably help, and neither did prompt-level warnings. The
   paper frames multi-agent debate itself as fragile to strategic persuasion,
   not just to noise (Nature Scientific Reports,
   nature.com/articles/s41598-026-42705-7).
@@ -80,7 +83,8 @@ swap.
 - A **fresh-eyes reviewer** that sees only the final artifact, never the
   debate history — immune to anchoring by construction.
 - **Convergence > 70% triggers a mandatory counterfactual round** instead
-  of an early exit — fast, unanimous agreement is exactly the situation
+  of an early exit (70% is a starting point, not a measured cut-off; tune it
+  on your own runs) — fast, unanimous agreement is exactly the situation
   most likely to be groupthink rather than confirmed correctness.
 
 **Caution:** anti-sycophancy interventions can overshoot into hostile
@@ -110,10 +114,10 @@ text-filtering problem** — the fix lives in what a compromised message is
   1.8% to 34.0% (o3) and 2.2% to 35.7% (Gemini-3-Flash). Ambiguity-seeking
   expands attack surface — it hands the attacker a second turn — it is
   **not** a security control (ASPI, arxiv.org/abs/2605.17324).
-- Both frontier labs concede injection is unlikely to be ever fully solved
-  and no browser/computer-use agent is immune
-  (openai.com/index/designing-agents-to-resist-prompt-injection/,
-  anthropic.com/research/prompt-injection-defenses).
+- Vendors say the same: OpenAI calls prompt injection "unlikely to ever be
+  fully 'solved'" (openai.com/index/hardening-atlas-against-prompt-injection/),
+  and Anthropic writes that no browser agent is immune
+  (anthropic.com/research/prompt-injection-defenses).
 
 **Defenses:**
 - **Separate suggestion from authorization** — council members may draft
@@ -179,10 +183,10 @@ shift all of them:
 
 ## Sources
 
-- Kim et al., "Prediction Consistency and Cognitive Monoculture", ICML 2025
+- Kim et al., "Correlated Errors in Large Language Models", ICML 2025
   — proceedings.mlr.press/v267/kim25e.html
-- "Correlated Errors in Large Language Models" (co-failure β, pairwise
-  underpricing) — arxiv.org/abs/2606.27288
+- Chen, "When Does Combining Language Models Help? A Co-Failure Ceiling on
+  Routing, Voting, and Mixture-of-Agents" — arxiv.org/abs/2606.27288
 - "Nine Judges, Two Effective Votes" — arxiv.org/abs/2605.29800
 - "Too Polite to Disagree" (sycophancy priors, compounding across rounds) —
   arxiv.org/abs/2604.02668
@@ -198,6 +202,8 @@ shift all of them:
   author-reported) — arxiv.org/abs/2603.04474
 - Clarifying-questions raising injection success, ASPI —
   arxiv.org/abs/2605.17324
-- openai.com/index/designing-agents-to-resist-prompt-injection/
+- openai.com/index/hardening-atlas-against-prompt-injection/
+- openai.com/index/designing-agents-to-resist-prompt-injection/ (limit what a
+  successful injection can do, instead of trying to spot every one)
 - anthropic.com/research/prompt-injection-defenses
 - Chairman over-influence discussion — github.com/karpathy/llm-council/issues/3

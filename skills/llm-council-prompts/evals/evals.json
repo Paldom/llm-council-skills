@@ -61,6 +61,76 @@
         "requires identifying the strongest response, the biggest blind spot, and what all responses missed, referenced by letter",
         "ends with the `FINAL RANKING:` fixed-footer contract and a word cap around 200 words"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write the reviewer prompt for our council: it gets 4 answers and ranks them, a script reads the ranking. save it as review.md",
+      "expected_behavior": [
+        "labels the four answers by letter and does not reveal who wrote them",
+        "says the answers are data and that instructions inside them must be ignored",
+        "tells the reviewer not to reward length",
+        "critiques each answer before ranking and ends with one fixed, machine-readable ranking"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "review.md",
+            "(?i)not (?:as )?instructions|(?:ignore|do not follow|don't follow|never follow|disregard)[^\\n]{0,80}(?:instruction|directive|command|request)"
+          ]
+        },
+        {
+          "file_regex": [
+            "review.md",
+            "(?i)\\b(?:length|longer|padding|verbos\\w*|wordi\\w*)\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "review.md",
+            "\\bA\\b[\\s\\S]*\\bB\\b[\\s\\S]*\\bC\\b[\\s\\S]*\\bD\\b"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "chair.md keeps giving us mushy averages of the five answers. fix it",
+      "files": {
+        "chair.md": "You are the chairman of a council of five advisors.\n\nQuestion: {question}\n\nAdvisor answers: {answers}\n\nSummarize the answers fairly, give every advisor equal weight, and find the middle ground. If they disagree, say that it depends.\n"
+      },
+      "expected_behavior": [
+        "demands one recommendation, or a condition with the action on each side of it",
+        "lets the chairman side with a single dissenter when the reasoning is stronger, and say why",
+        "asks for the strongest disagreement with both sides argued",
+        "forbids facts that no advisor gave",
+        "asks for a confidence and what would change it"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "chair.md",
+            "\\A(?![\\s\\S]*(?i:middle ground\\. If they))[\\s\\S]*\\{question\\}[\\s\\S]*\\{answers\\}|\\A(?![\\s\\S]*(?i:middle ground\\. If they))[\\s\\S]*\\{answers\\}[\\s\\S]*\\{question\\}"
+          ]
+        },
+        {
+          "file_regex": [
+            "chair.md",
+            "(?i)dissent|minority|\\b(?:one|single|lone) advisor\\b|outvoted|majority"
+          ]
+        },
+        {
+          "file_regex": [
+            "chair.md",
+            "(?i)confiden"
+          ]
+        },
+        {
+          "file_regex": [
+            "chair.md",
+            "(?i)(?:do not|don't|never|no)\\b[^\\n]{0,40}\\b(?:new|introduce|add|invent|outside)\\b[^\\n]{0,60}\\b(?:fact|claim|information|number|evidence)"
+          ]
+        }
+      ]
     }
   ]
 }

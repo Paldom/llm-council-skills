@@ -24,21 +24,25 @@ smaller than its member count.
   data and alignment recipes and therefore share failure modes. The single
   best judge in the panel matched or beat the full panel. Treat panel size as
   a cost lever, not a reliability lever, until you've measured your own
-  panel's effective vote count. ("Nine Judges, Two Effective Votes",
-  arxiv.org/abs/2605.29800 — author-reported.)
-- **Any ensemble is capped by the co-failure rate.** Voting, routing, or
-  mixing across models is bounded above by `1 - β`, where β is the rate at
-  which *all* models in the pool fail together on the same item (β ≈ 5.2% on
-  math, ≈ 7.9% on code, measured across 67 models). Pairwise correlation
-  metrics (the usual way people eyeball "how similar are these models")
-  underprice this ceiling by roughly 2.5x — they look better than the real
-  all-fail rate implies. Measure co-failure directly on your own eval set;
-  don't infer it from pairwise correlation. (arxiv.org/abs/2606.27288.)
-- **Judge-judge consensus ≠ human alignment.** On subjective quality rubrics,
-  LLM judges can converge into a shared, collapsed score subspace that sits
-  nearly orthogonal to actual human judgment — i.e., judges agreeing with each
-  other is not evidence they agree with humans. ("The Geometry of
-  LLM-as-Judge", Microsoft Research, arxiv.org/abs/2606.03043.)
+  panel's effective vote count. Smarter formulas did not fix it: accuracy-weighted
+  voting and Dawid-Skene closed at most 11% of the gap to independent voting, even
+  with the correct labels available. ("Nine Judges, Two Effective Votes",
+  arxiv.org/abs/2605.29800 — author-reported, on language-inference tasks.)
+- **Picking one member's answer is capped by the co-failure rate.** When the
+  output is one of the members' answers (voting, routing, cascades), accuracy is
+  bounded above by `1 - β`, where β is the rate at which *all* models in the pool
+  fail together on the same item (β ≈ 5.2% on math, ≈ 7.9% on code, measured
+  across 67 models). A model fitted to pairwise correlations (the usual way people
+  judge "how similar are these models") underprices that rate by roughly 2.5x on
+  math. Measure co-failure directly on your own eval set; don't infer it from
+  pairwise correlation. (arxiv.org/abs/2606.27288.) Synthesis that builds a new
+  answer from the reasoning traces is not bound by this cap — see the table below.
+- **Judge-judge consensus ≠ human alignment.** Across 42 LLM judges on subjective
+  rubrics, judges agreed with each other as much as humans do, yet reached only
+  58-66% of the human-human level of agreement with people. On the one rubric with a
+  checkable answer most of that gap closed. ("The Geometry of LLM-as-Judge",
+  Microsoft Research, EMNLP 2026, arxiv.org/abs/2606.03043 — Indic-language
+  benchmarks.)
 
 **Operating rule that follows from all three:** never treat judge agreement as
 ground truth. Before trusting any aggregation scheme, measure it against a
@@ -52,7 +56,7 @@ human-labeled sample on your own task.
 | Reasoning / math | Trace-level synthesis — aggregate reasoning traces, not just final answers | Recovers correct fragments even when the final answers are unanimous-but-wrong ("Beyond Consensus", arxiv.org/abs/2605.29116) |
 | Subjective quality evaluation | Council of judges, synthesized | Produces more separable, more human-consistent rankings than a single judge (Language Model Council, NAACL 2025, aclanthology.org/2025.naacl-long.617/); a panel of small diverse judges can beat one GPT-4-class judge at ~7x lower cost (PoLL, arxiv.org/abs/2404.18796) |
 | Cost-constrained panel | Conditional escalation — 2 judges by default, invoke a 3rd only on disagreement | Pays for the extra judge only when there's signal that one is needed (CLEV pattern, aclanthology.org/2025.findings-ijcnlp.93.pdf) |
-| Corruption-robust panel (some judges may be compromised or badly miscalibrated) | Geometric median instead of mean | Breakdown point 1/2 — tolerates up to ~50% corrupted judges; ~19% improvement over a naive panel at the same cost (RoPoLL, amazon.science/publications/ropoll-robust-panel-of-llm-judges, arxiv.org/abs/2606.30931) |
+| Corruption-robust panel (some judges may be compromised or badly miscalibrated) | Geometric median instead of mean | Breakdown point 1/2 — tolerates up to ~50% corrupted judges. About 19% better than averaging when a judge is systematically wrong across dimensions; no gain is claimed when judges are merely noisy (RoPoLL, amazon.science/publications/ropoll-robust-panel-of-llm-judges, arxiv.org/abs/2606.30931) |
 | Ranking with judges of unequal, unknown reliability | Judge-aware Bradley-Terry (BT-σ) | Jointly infers item rank and per-judge reliability from pairwise data instead of assuming judges are interchangeable ("Who can we trust? LLM-as-a-jury", arxiv.org/abs/2602.16610) |
 
 Pick the row that matches what you actually have (a validation set? pairwise
@@ -138,8 +142,9 @@ step 2–3 above matter, not as a precise effect size.
 
 ## Scale choice
 
-One 2026 study found a 0–5 rubric scale produced better judge-human agreement
-than a 0–10 scale. This is a single study — use a 0–5 default and validate it
+One 2026 study compared three scales on six benchmarks: 0–5 gave the best
+human-LLM agreement on average and 0–10 the worst (arxiv.org/abs/2601.03444).
+This is a single study — use a 0–5 default and validate it
 against your own human-labeled sample rather than treating it as settled.
 
 ## Sources
@@ -150,6 +155,7 @@ Cite these directly rather than paraphrasing from any internal note:
 - Correlated failure / ensemble ceiling study — arxiv.org/abs/2606.27288
 - "The Geometry of LLM-as-Judge" (Microsoft Research) — arxiv.org/abs/2606.03043
 - "Beyond Consensus" (trace-level synthesis) — arxiv.org/abs/2605.29116
+- Grading scale and human-LLM agreement — arxiv.org/abs/2601.03444
 - Language Model Council (NAACL 2025) — aclanthology.org/2025.naacl-long.617/
 - PoLL — arxiv.org/abs/2404.18796
 - CLEV (conditional escalation) — aclanthology.org/2025.findings-ijcnlp.93.pdf
@@ -158,4 +164,3 @@ Cite these directly rather than paraphrasing from any internal note:
 - "Who can we trust? LLM-as-a-jury" (BT-σ) — arxiv.org/abs/2602.16610
 - Informal blind-judged groupthink experiment (n=16, directional only) —
   strangeloopcanon.com/p/llm-councils-show-groupthink
-

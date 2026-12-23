@@ -59,7 +59,7 @@ Question / brief: [QUESTION]
 
 Constraints: 150-300 words. Be specific — name the actual flaw, actual
 assumption, actual first step. No generic advice that could apply to any
-question.
+question. Do not name yourself, your model or your vendor.
 ```
 
 ### Standard 5-lens set (seen across ~8 independent implementations)

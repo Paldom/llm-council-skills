@@ -27,6 +27,7 @@ Not for, use the sibling instead:
 - Exact wording of advisor/peer-review/chairman prompts → `llm-council-prompts`
 - Combining/scoring member outputs numerically → `llm-council-aggregation`
 - Token/call budget tradeoffs → `llm-council-cost`
+- Members that agree too easily, or injected content → `llm-council-failure-modes`
 - Generic "which LLM is best/cheapest for X" with no council in view → not in
   scope for any skill here; answer directly
 - Fine-tuning a model → not in scope for any skill here
@@ -36,15 +37,16 @@ Not for, use the sibling instead:
 
 **Diversify provider/training lineage, not persona count.** Same-model
 personas are prompt variations over one fixed set of weights: they hallucinate
-the same facts and miss the same errors together. Across 350+ models, when two
-models both err they pick the *same* wrong answer ~60% of the time, and this
-error correlation is *higher* among more-accurate models — improving models
-converge rather than diverge ("Correlated Errors in Large Language Models,"
-ICML 2025, arxiv.org/abs/2506.07962). A 9-judge panel across 7 model families
-carried only ~2 independent votes of information (arxiv.org/abs/2605.29800).
-Homogeneous debate can underperform isolated self-correction via sycophantic
-conformity — modal adoption of one member's initial answer up to 85.5% ("The
-Cost of Consensus," arxiv.org/abs/2605.00914).
+the same facts and miss the same errors together. Different vendors help, but
+less than it looks: in a study of 350+ models, two models that both erred picked
+the *same* wrong answer 60% of the time on one leaderboard, and the larger, more
+accurate models had highly correlated errors even across providers ("Correlated
+Errors in Large Language Models," ICML 2025, arxiv.org/abs/2506.07962). A
+9-judge panel across 7 model families carried only ~2 independent votes of
+information (arxiv.org/abs/2605.29800). Homogeneous debate can underperform
+isolated self-correction via sycophantic conformity — agents adopted the
+majority answer up to 85.5% of the time ("The Cost of Consensus,"
+arxiv.org/abs/2605.00914).
 
 Heterogeneity is necessary but not sufficient — pair it with structure:
 dynamic role-to-model assignment beat uniform assignment by up to 74.8% and
@@ -62,23 +64,25 @@ identity correlated with behavior even in cooperation games
    higher-stakes/ambiguous tasks. Two tiers of one vendor's family (flagship +
    mini) adds negligible diversity — they share training data and RLHF
    process; prefer one model each from two vendors over two tiers from one.
-2. **Size the panel at 3-5 members** for most cases. Azure's own multi-agent
-   guidance caps group-chat-style orchestration at about three or fewer agents
-   to stay controllable (as of mid-2026 — verify against
-   learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns
-   before treating as current). More members past 5 rarely add independent
-   information (see the 9-judge/2-vote finding above).
+2. **Size the panel at 3-5 members** for most cases, and at three or fewer if
+   the members talk in one shared thread (Azure's limit for group-chat
+   orchestration, checked December 2026:
+   learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns).
+   More members past 5 rarely add independent information (see the
+   9-judge/2-vote finding above).
 3. **Check whether heterogeneity is even worth the tax for this task.**
    Counterpoint to encode honestly: Self-MoA — repeatedly sampling a single
    strong model — can beat mixing in weaker heterogeneous models, +6.6pp on
    AlpacaEval (arxiv.org/abs/2502.00674); a weak proposer dilutes a mixed
-   panel. Heterogeneity earns its keep on ambiguous/value-laden tasks with no
-   single ground truth. On simple factual tasks, don't pay for it — recommend
+   panel. At matched quality one study found the reverse: low-correlation
+   mixed panels beat Self-MoA (arxiv.org/abs/2606.27288). So seat models of
+   similar strength. Heterogeneity earns its keep on ambiguous/value-laden
+   tasks with no single ground truth. On simple factual tasks, don't pay for it — recommend
    a single strong model instead and say so plainly.
 4. **Design lenses as cognitive constraints, not costumes.** Mandate a
-   behavior ("required to find at least one flaw") rather than assign an
-   identity ("you are a skeptic") — identity framings invite roleplay,
-   behavioral mandates force actual divergence. Offer the standard 5-lens set
+   behavior ("find the strongest flaw, or say that a real search found none")
+   rather than assign an identity ("you are a skeptic") — identity framings
+   invite roleplay, behavioral mandates force actual divergence. Offer the standard 5-lens set
    (Contrarian, First Principles, Expansionist, Outsider, Executor); leave
    exact prompt text to `llm-council-prompts`.
 5. **Route roles deliberately, and round-robin lenses across members** run to
@@ -89,8 +93,8 @@ identity correlated with behavior even in cooperation games
    (practitioner consensus, directional).
 6. **Anonymize members to each other and to the judge/chairman.** Revealing
    real model identities during deliberation increased behavioral convergence
-   (cosine similarity 0.56→0.77, p=0.001, arxiv.org/abs/2604.00026) — identity
-   signals erode the diversity the panel exists to capture. Keep the
+   (behavior-profile similarity 0.56→0.77, p=0.001, arxiv.org/abs/2604.00026)
+   — identity signals erode the diversity the panel exists to capture. Keep the
    anonymization scheme intact through full deliberation, not just
    peer-review (mechanics: `llm-council-prompts`).
 7. **If persona/role prompts are used**, recommend structured persona fields
@@ -120,45 +124,14 @@ structured self-review, not a vote.
 
 ## Failure modes & gotchas
 
-- **Counting personas as diversity** is the #1 failure this skill exists to
-  catch — always redirect to provider/training-lineage diversity first.
-- **Padding the panel past 5** members rarely buys independent information;
-  more seats mostly buy cost and latency.
-- **Two tiers of one vendor's model family** reads as "diverse" but shares
-  most of the failure surface — call this out explicitly when a user proposes
-  it.
-- **Revealing model identities** during deliberation is a common but
-  measurably counterproductive convenience (easier debugging, better
-  transcripts) — it increases convergence and quietly erodes the diversity
-  the council was built for.
-- **Treating heterogeneity as an unconditional win** ignores Self-MoA — don't
-  recommend a mixed panel for a simple factual task where a single strong
-  model repeated would do better and cheaper.
-- **Persona costumes instead of cognitive mandates** ("you are a skeptic" vs.
-  "you must find a flaw") is the most common way lens design fails to force
-  real divergence.
-- **Claiming "the council voted"** for a single-model, multi-lens setup
-  misrepresents diversity that isn't there — always label it as structured
-  self-review instead.
-- **Tuning any member for warmth/empathy** as a default polish pass
-  measurably raises its error rate and sycophancy — flag this if a user asks
-  to make council members "nicer."
 - **Privacy blast radius of a provider-diverse panel**: every member's
   provider receives the same prompt, including any embedded code, PII, or
   secrets. Redact before fan-out and check each vendor's data-processing/
   retention terms before councilizing sensitive inputs.
+- **"We need the names for debugging."** Keep the letter-to-model mapping in a
+  log the models never see; do not show it to them.
 
 ## Reference
 
 Full citations, mechanism detail, and persona-engineering specifics:
 `references/composition.md`.
-
-## Siblings
-
-- `llm-council-when` — whether a council is warranted for this task at all.
-- `llm-council-architecture` — pipeline topology, stages, stopping rules.
-- `llm-council-prompts` — exact wording of advisor/peer-review/chairman prompts.
-- `llm-council-aggregation` — how to combine rankings/scores into one result.
-- `llm-council-cost` — token/call budget and cost tradeoffs.
-- `llm-council-failure-modes` — sycophancy, groupthink, correlated error, injection defenses.
-- `llm-council-harness` — the code that runs the pipeline end-to-end.

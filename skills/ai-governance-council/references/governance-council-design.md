@@ -156,33 +156,60 @@ Judge the council by outcomes, not attendance.
 
 ## Jurisdiction lanes
 
-**All facts in this section are time-sensitive as of mid-2026 — verify
-against the official source before relying on any date or threshold.** One
+**All facts in this section were checked on 2026-12-23 and are time-sensitive —
+verify against the official source before relying on any date or threshold.** One
 global charter with jurisdiction annexes is the recommended structure;
 where rules conflict, the stricter control wins across the whole org rather
 than running separate processes per region.
 
-- **US** — no single federal AI statute. NIST AI RMF plus its Generative AI
-  Profile is the closest thing to a common baseline. OMB guidance governs
-  federal agencies specifically (Chief AI Officers, governance boards,
-  independent review required before accepting risk on high-impact use).
-  FTC and EEOC enforce existing law (deception, discrimination) against AI
-  systems without new AI-specific statutes. A growing set of state laws
-  (e.g. Colorado's automated decision-making law) add sector- or
-  state-specific obligations — check state law where the org operates.
-- **EU** — the AI Act entered into force 1 Aug 2024; prohibitions and AI
-  literacy obligations applied from 2 Feb 2025; GPAI (general-purpose AI
-  model) obligations applied from 2 Aug 2025; the Act becomes fully
-  applicable 2 Aug 2026. A voluntary GPAI Code of Practice offers a
-  compliance route for general-purpose model providers. Verify current
-  phase-in status — this timeline is exactly the kind of fact that moves.
+- **US, federal** — no single AI statute. NIST AI RMF 1.0 plus its Generative AI
+  Profile is the closest thing to a common baseline. On 9 Dec 2026 NIST published
+  a draft 2.0 under a new name, Super Intelligence Risk Management Framework, with
+  comments open until 8 Feb 2027; build on 1.0 until 2.0 is final
+  (nist.gov/itl/ai-risk-management-framework). OMB memo M-25-21 governs federal
+  agencies specifically (Chief AI Officers, governance boards, independent review
+  required before accepting risk on high-impact use). FTC and EEOC enforce
+  existing law (deception, discrimination) against AI systems without new
+  AI-specific statutes.
+- **US, states** — check every state where the org operates. Two groups matter most
+  for a council:
+  - *Automated decisions about people.* Colorado repealed its 2024 AI Act
+    (SB 24-205) and replaced it with SB 26-189, which applies from 1 Jan 2027 to
+    technology that materially influences decisions on education, employment,
+    housing, lending, insurance, health care or essential government services. It
+    asks for notice to the person, a plain-language explanation within 30 days of
+    an adverse outcome, a route to human review, and records kept for 3 years
+    (leg.colorado.gov/bills/sb26-189).
+  - *Frontier model developers.* California's SB 53, signed 29 Sep 2025, requires
+    large frontier developers to publish a frontier AI framework and sets up
+    reporting of critical safety incidents. New York's RAISE Act, effective
+    1 Jan 2027, requires published safety protocols and incident reports within
+    72 hours. A council that approves frontier launches should own both.
+- **EU** — the AI Act entered into force 1 Aug 2024 and was amended by the Digital
+  Omnibus on AI, Regulation (EU) 2026/1744, in force 27 July 2026. The high-risk
+  dates moved, so older timelines are wrong. Current dates
+  (ai-act-service-desk.ec.europa.eu, Article 113):
+
+  | From | What applies |
+  | --- | --- |
+  | 2 Feb 2025 | Prohibited practices; AI literacy (since the Omnibus: take measures to support it, no guaranteed level) |
+  | 2 Aug 2025 | Obligations for providers of general-purpose AI models |
+  | 2 Aug 2026 | Transparency duties (Article 50), most other rules, and enforcement, including against general-purpose model providers |
+  | 2 Dec 2026 | New ban on AI that makes non-consensual intimate imagery or child sexual abuse material; end of the grace period for marking synthetic content from systems already on the market |
+  | 2 Dec 2027 | High-risk systems listed in Annex III, such as employment, education, credit scoring, biometrics (was 2 Aug 2026) |
+  | 2 Aug 2028 | High-risk AI built into products regulated under Annex I (was 2 Aug 2027) |
+
+  The voluntary GPAI Code of Practice is a compliance route for general-purpose
+  model providers.
 - **UK** — a principles-based, regulator-led regime rather than one AI
   statute: five cross-sector principles applied by existing regulators, plus
   ICO guidance specifically on AI and data protection, and an AI Cyber
   Security Code of Practice for security-specific obligations.
 - **China** — the Interim Measures for the Management of Generative AI
   Services require content labeling and, for services with public-opinion or
-  social-mobilization properties, security assessment and filing. Separate
+  social-mobilization properties, security assessment and filing. Since 1 Sep
+  2025 separate Labeling Measures set out how AI-generated content must be
+  marked (cac.gov.cn). Separate
   algorithmic recommendation provisions apply to recommender systems. Use
   local counsel for China operations — this is the jurisdiction where
   informal practice diverges most from the text of the rules.
@@ -276,11 +303,13 @@ from any internal note:
 
 - NIST AI Risk Management Framework — nist.gov
 - ISO/IEC 42001 (AI management systems standard)
-- US OMB guidance on federal agency AI governance — whitehouse.gov
+- US OMB memorandum M-25-21 on federal agency AI governance — whitehouse.gov
+- Colorado SB 26-189 — leg.colorado.gov/bills/sb26-189
+- California SB 53 — leginfo.legislature.ca.gov
+- New York RAISE Act — nysenate.gov/legislation/laws/GBS/A44-B
 - Microsoft Responsible AI program — microsoft.com/en-us/ai/responsible-ai
 - OpenAI Preparedness Framework — openai.com
 - Anthropic Responsible Scaling Policy — anthropic.com/responsible-scaling-policy
 - Meta Oversight Board — oversightboard.com
-- EU AI Act — digital-strategy.ec.europa.eu (or artificialintelligenceact.eu
-  for a plain-language explainer)
-
+- EU AI Act, consolidated text and timeline — ai-act-service-desk.ec.europa.eu;
+  overview — digital-strategy.ec.europa.eu

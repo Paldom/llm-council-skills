@@ -1,7 +1,7 @@
 {
   "name": "llm-council-skills",
-  "description": "Agent Skills for building and operating LLM councils - multi-model deliberation with anonymized peer review, robust aggregation, calibrated escalation, and defenses against correlated failure.",
-  "version": "0.2.0",
+  "description": "Decide whether several LLMs beat your best one, then build and run the council - members, prompts, anonymized review, vote aggregation, cost, failure defenses, and councils of coding CLIs. Plus a human AI governance council.",
+  "version": "0.3.0",
   "author": {
     "name": "Paldom",
     "url": "https://github.com/Paldom"

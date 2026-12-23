@@ -41,11 +41,11 @@ hard tail, not on every request. Escalation ladder, cheapest first:
 1. **Semantic router** — embedding similarity to known intents; escalate
    below a similarity threshold.
 2. **Learned router** — trained to predict which queries need the strong
-   path. RouteLLM reports ~85% cost reduction while retaining ~95% of GPT-4
-   quality on MT-Bench (paper-reported, not vendor-reported — see
+   path. RouteLLM reports up to 85% cost reduction while retaining 95% of
+   GPT-4 quality on MT-Bench, and far less on MMLU and GSM8K (see
    `references/routing-and-caching.md#learned-routers`). Real operational
-   tax: routers degrade on out-of-distribution traffic and need retraining
-   whenever the model pool changes.
+   tax: routers degrade on out-of-distribution traffic, and every change to
+   the model pool means re-testing the router and retraining it if it slips.
 3. **Pre-inference screening for Mixture-of-Agents** — cheap pre-filtering
    before the expensive fan-out. RouteMoA reports 89.8% cost / 63.6% latency
    reduction in large-pool settings (author-reported; see reference).
@@ -79,8 +79,9 @@ don't plan a budget off someone else's paper:
 | Self-consistency | ~Nx tokens, ~1x latency |
 | Mixture-of-Agents | ~3-6x |
 | Debate | ~4-8x cost AND latency |
-| Full council (2N+1 calls) | ~4.2x tokens (paper's own accounting) |
-| Agents / multi-agent systems | ~4x / ~15x chat tokens (Anthropic, vendor-reported, as of mid-2026 — verify: anthropic.com/engineering/multi-agent-research-system) |
+| N drafts + synthesizer (N+1 calls) | ~4.2x tokens at N=3 (one preprint, dropped from its current version) |
+| Full council with peer review (2N+1 calls) | 7 calls at N=3, and each review call re-reads all N answers — count your own tokens |
+| Agents / multi-agent systems | ~4x / ~15x chat tokens (Anthropic, vendor-reported, 2025: anthropic.com/research/multi-agent-research-system) |
 
 Cost compounds non-linearly on top of these: context re-ingestion across
 turns, retries, and orchestration overhead can push real overhead well past
@@ -91,19 +92,26 @@ doesn't.
 
 ## Caching and batching
 
-Structure council prompts with a shared static prefix (the question plus
-rubric) first, per-member instructions after, so every member call hits the
-cache:
+Put the shared static part (rubric, documents, the question) first and
+per-member instructions last. Then check where a cache hit can happen at all,
+because **a cache entry belongs to one model**:
 
-- Anthropic prompt caching is opt-in via `cache_control`: cache writes cost a
-  premium, cached reads are a small fraction of base input price (as of
-  mid-2026 — verify: docs.anthropic.com prompt caching).
-- OpenAI caches automatically for prompts ≥1024 tokens, at roughly a 50%
-  discount on the cached prefix (as of mid-2026 — verify:
-  platform.openai.com).
-- Batch APIs (~50% discount, as of mid-2026 — verify provider docs) fit
-  offline/eval workloads only. Batching low-traffic interactive calls just
-  adds wait with no cost win on a single request.
+- **Different models, one call each: no saving.** GPT cannot read Claude's
+  cache. A provider-diverse council saves across *stages* (the same member
+  drafts, then reviews) and across *requests* that share a rubric or document.
+- **Several calls to one model** (lenses, self-consistency, a judge over many
+  items): this is where a shared prefix pays.
+- **Parallel calls miss.** On Claude an entry exists only once the first
+  response has started. Send one call, wait for its first token, then fan out
+  the rest.
+- **A long shared prefix with different endings needs an explicit breakpoint**
+  at the end of the shared part, on Claude and on GPT-5.6 and later.
+- **Writes can cost more than plain input** (1.25x on Claude and on GPT-5.6 and
+  later), so caching a prefix that is never read again loses money. Reads cost
+  10% of the input price or less. Numbers and minimum lengths:
+  `references/routing-and-caching.md#caching-and-batching`.
+- Batch APIs (50% off at Anthropic and OpenAI) fit offline/eval workloads
+  only. An interactive call just waits longer.
 
 ## Session-aware routing
 
@@ -125,15 +133,17 @@ tokens regardless of wall-clock time.
 ## Cheap wins (roughly ordered by effort)
 
 - **Cap debate rounds** with a statistical stopping rule instead of a fixed
-  count — one reported case converged in ~1 round vs a fixed 5, a 3.7x call
-  cut (see reference).
+  count — on GSM8K one rule stopped after ~1 round vs a fixed 5, a 3.7x call
+  cut; on MMLU the same rule almost never stopped and cost 2.1x. Calibrate it
+  on your own task first (see reference).
 - **Drop irrelevant specialist seats per task** instead of always dispatching
   a fixed roster.
-- **Prune samples past ~5** in self-consistency-style sampling — diminishing
-  returns; temperature matters more than sample count beyond that point.
+- **Prune samples** in self-consistency-style sampling: it flattened at about
+  10 samples on MMLU-Pro, and debate at about 4 agents (see reference). Check
+  whether 5 already gets you there.
 - **Consider Self-MoA**: repeatedly sampling your single strongest model can
-  beat mixing weaker ones (+6.6pp AlpacaEval reported; see reference) — and
-  it erases the multi-vendor operational burden entirely.
+  beat mixing in weaker ones (+6.6pp AlpacaEval reported; see reference), it
+  can share one cache, and it erases the multi-vendor operational burden.
 - **Distillation / internalized-debate** approaches report matching explicit
   debate at a fraction of the tokens — directional, single-paper evidence,
   worth a pilot before a full migration.
@@ -151,7 +161,7 @@ tokens regardless of wall-clock time.
    ship a threshold based on raw self-reported confidence or a borrowed
    default. For multi-member setups, prefer peer-disagreement escalation.
 4. **Restructure prompts for caching**: shared static prefix first, per-call
-   variation last, so every member/turn hits the cache.
+   variation last, then confirm hits in the usage fields of real responses.
 5. **Check for mid-session re-routing** inside any agentic tool-loop and
    remove it; move re-routing to session/task boundaries only.
 6. **Budget latency at P95/P99** and add TTFT-based hedging with a capped
@@ -168,8 +178,8 @@ A complete answer:
 - Names the route-first gate design appropriate to the traffic shape.
 - States the calibration approach for the escalation threshold (not raw
   self-report).
-- Gives a concrete caching/prompt-structure change if member calls don't
-  already share a cached prefix.
+- Gives a concrete caching/prompt-structure change, and says which calls can
+  hit the cache (same model) and which cannot (different models).
 - Flags any mid-session re-routing anti-pattern if an agentic loop is in
   play.
 - Distinguishes cost levers from latency-only levers (parallel dispatch, TTFT
@@ -178,38 +188,7 @@ A complete answer:
   percentage/multiplier should be re-measured on the user's own workload
   before being used to plan a budget.
 
-## Failure modes & gotchas
-
-- **Routing on raw self-reported confidence.** It's unreliable and can be
-  inversely correlated with correctness on the hard tail — the exact traffic
-  the gate exists to catch.
-- **Treating a learned router as fire-and-forget.** It degrades on
-  out-of-distribution traffic and needs retraining whenever the model pool
-  changes — budget for that as an ongoing cost, not a one-time setup.
-- **Re-routing mid-session inside a tool-call loop.** Breaks cache locality
-  and can invalidate in-flight tool sequences; re-route at boundaries only.
-- **Conflating latency and cost fixes.** Parallel dispatch and hedging help
-  wall-clock time; they do not reduce the tokens paid for. Don't sell a
-  latency fix as a cost fix.
-- **Trusting a single vendor/paper percentage as a planning number.** Every
-  multiplier and discount cited here is order-of-magnitude and
-  version-gated for a reason — re-measure on the actual workload before it
-  goes into a budget.
-- **Batching interactive traffic.** Batch API discounts only pay off for
-  offline/eval workloads; applying them to low-traffic interactive calls
-  just adds wait.
-
 ## References
 
 - `references/routing-and-caching.md` — deeper routing, calibration,
   caching, and latency detail with citations.
-
-## Siblings
-
-- `llm-council-when` — decides whether to adopt a council at all.
-- `llm-council-architecture` — designs the pipeline once a council is chosen.
-- `llm-council-members` — picks council composition and diversity.
-- `llm-council-aggregation` — combines member answers into one output.
-- `llm-council-prompts` — writes stage-specific prompts (debate, synthesis).
-- `llm-council-failure-modes` — defenses against conformity and collapse.
-- `llm-council-harness` — headless CLI implementation of a council.

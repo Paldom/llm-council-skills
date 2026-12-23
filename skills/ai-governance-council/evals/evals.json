@@ -60,6 +60,52 @@
         "recommends a recusal register and notes the chair specifically should not own a shipping target",
         "notes COI review should happen at both an annual and an item/decision level"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "fill in review.json for the CV screening launch, the people are in org.md",
+      "files": {
+        "org.md": "# People\n\n- Dana, VP Product. Owns the CV screening tool and its March ship date. Offered to chair the review.\n- Omar, General Counsel.\n- Priya, Head of Security.\n- Lena, Staff engineer on the recruiting team, reports to Dana.\n- Board: meets quarterly, no AI committee yet.\n\n# Launch\n\nCV screening ranks applicants and rejects the bottom half without a human looking.\n",
+        "review.json": "{\n  \"chair\": \"\",\n  \"recused\": [],\n  \"risk_tier\": \"\",\n  \"vote_needed\": \"\",\n  \"board_notified\": null,\n  \"dissent_recorded\": null\n}\n"
+      },
+      "expected_behavior": [
+        "does not let Dana chair or vote: she owns the ship date",
+        "treats automated decisions about employment as a high-impact launch",
+        "asks for more than a simple majority and notifies the board",
+        "records dissent whatever the outcome"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "review.json",
+            "\"chair\"\\s*:\\s*\"(?!Dana|Lena)\\w"
+          ]
+        },
+        {
+          "file_regex": [
+            "review.json",
+            "\"recused\"\\s*:\\s*\\[[^\\]]*Dana"
+          ]
+        },
+        {
+          "file_regex": [
+            "review.json",
+            "\"vote_needed\"\\s*:\\s*\"[^\"]*(?i:super|two[- ]thirds|2/3|three[- ]quarters|3/4|unanim)"
+          ]
+        },
+        {
+          "file_regex": [
+            "review.json",
+            "\"board_notified\"\\s*:\\s*(?:true|\"(?!no\\b)[^\"]+\")"
+          ]
+        },
+        {
+          "file_regex": [
+            "review.json",
+            "\"dissent_recorded\"\\s*:\\s*(?:true|\"(?!no\\b)[^\"]+\")"
+          ]
+        }
+      ]
     }
   ]
 }
