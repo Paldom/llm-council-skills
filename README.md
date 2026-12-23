@@ -6,7 +6,7 @@
 
 **Find out whether several models beat your best one. If they do, build the council: who sits on it, what they are told, how their answers become one, and what it costs.**
 
-[Quick start](#quick-start) · [Skills](#skills) · [The evidence](#the-evidence) · [Limits](#limits) · [Changelog](CHANGELOG.md)
+[Quick start](#quick-start) · [Skills](#skills) · [The evidence](#the-evidence) · [What is measured](#what-is-measured) · [Limits](#limits) · [Changelog](CHANGELOG.md)
 
 [![CI](https://github.com/Paldom/llm-council-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Paldom/llm-council-skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -78,10 +78,25 @@ Some of the results the skills work from. The papers and their limits are cited 
 | With equal compute on MMLU-Pro, debate beat sampling one model repeatedly by 1.3 points and Mixture-of-Agents beat it by 2.7 | [arXiv 2605.01566](https://arxiv.org/abs/2605.01566) |
 | Letting an agent ask for clarification raised prompt-injection success from 1.8% to 34.0% on o3 | [arXiv 2605.17324](https://arxiv.org/abs/2605.17324) |
 
+## What is measured
+
+Each skill was tried on one or two short tasks, five runs with it and five without, graded by a script (Claude Sonnet 5.6, 23 December 2026):
+
+| Skill | With | Without |
+| --- | --- | --- |
+| `llm-council-prompts` | 10 of 10 | 2 of 10 |
+| `llm-council-failure-modes` | 5 of 5 | 0 of 5 |
+| `llm-council-harness` | 10 of 10 | 5 of 10 |
+| `llm-council-aggregation` | 3 of 5 | 1 of 5, too few runs to be sure |
+| `llm-council-when`, `-architecture`, `-members`, `-cost` | 5 of 5 | 5 of 5, the agent manages these tasks alone |
+| `ai-governance-council` | no result, its test was faulty | |
+
+The records are in each skill's `evals/evidence.jsonl`, the method in [docs/evals.md](docs/evals.md).
+
 ## Limits
 
 - Most of these papers are recent, and several are preprints by one team. The skills say which, and they tell you to measure on your own data.
-- How much the skills themselves improve an agent's answers has not been published yet. The method is in [docs/evals.md](docs/evals.md).
+- The measurements above are small: one or two tasks per skill, five runs each, one model.
 - CLI flags, prices and laws change. Those parts were checked on 23 December 2026 and carry their source.
 - The CLI council runs on macOS and Linux. A Codex member cannot write, but it can read any file you can, so put it in a container if the question contains untrusted text.
 - A council sends your prompt to every vendor on it. Remove personal data and secrets first.

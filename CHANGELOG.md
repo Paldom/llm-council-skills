@@ -7,6 +7,13 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+### Added
+- README: what each skill changes in an agent's result, measured with and without it.
+
+### Fixed
+- `ai-governance-council`: its graded case asked for a form that says the board was notified, when
+  nobody had notified it. The two checks that rewarded that are gone.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
